@@ -1,5 +1,30 @@
 {
+  "redirects": [
+    {
+      "source": "/moves",
+      "destination": "/guide/moves",
+      "permanent": true
+    },
+    {
+      "source": "/moves/",
+      "destination": "/guide/moves",
+      "permanent": true
+    },
+    {
+      "source": "/moves/:path*",
+      "destination": "/guide/moves/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
+    {
+      "source": "/guide",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/guide/:path*",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
     {
       "source": "/moves",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]

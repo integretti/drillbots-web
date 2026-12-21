@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Drill Bots bugs</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;padding:12px;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);background:var(--background,#fff);color:var(--foreground,#171717);font-size:13px}
+h2{font-size:16px;margin:0}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 6px}
+.nav{font-size:12px;color:var(--muted-foreground,#666);text-decoration:none;white-space:nowrap}
+.nav:hover{color:#2f80ed}
+.sub{color:var(--muted-foreground,#666);margin-bottom:12px}
+.sec{font-size:20px;font-weight:800;margin:22px 0 6px}
+.row{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--border,#ddd);align-items:start}
+.clip{width:300px;max-width:100%;height:auto;aspect-ratio:16/9;border-radius:var(--radius,8px);display:block;background:#111;object-fit:cover}
+.info{min-width:0}
+.nm{font-weight:700;font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.boss{display:inline-block;padding:1px 6px;border-radius:10px;background:#eb5a46;color:#fff;font-size:11px;font-weight:700;letter-spacing:0.02em}
+.stats{display:flex;gap:22px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.stat{display:flex;align-items:baseline;gap:6px}
+.big{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.big.multi{font-size:20px;line-height:1.15}
+.lbl{color:var(--muted-foreground,#777);font-size:12px;font-weight:600;text-transform:uppercase}
+.note{color:var(--muted-foreground,#555);font-size:13px;margin-top:4px;line-height:1.35}
+@media (max-width:760px){
+  .row{grid-template-columns:minmax(0,1fr);gap:10px}
+  .clip{width:100%}
+  .stats{gap:18px}
+}
+</style>
+</head>
+<body>
+<div class="top"><h2>Drill Bots bugs</h2><a class="nav" href="/guide/moves">Fist moves</a></div>
+<div class="sub">Numbers are for solo play at the start of each chapter. DMG is one hit.</div>
+<div id="root"></div>
+<script>
+const CHAPTERS = [
+  {
+    title: "Chapter 1: Quake",
+    bugs: [
+      { id: "spider", name: "Spider", hp: 60, dmg: "8", note: "" },
+      { id: "spitter", name: "Spitter", hp: 95, dmg: "8", note: "" },
+      { id: "bomber", name: "Bomber", hp: 60, dmg: "15", note: "" },
+      { id: "slammer", name: "Slammer", hp: 80, dmg: "15", note: "" },
+      { id: "blister", name: "Blister", hp: 40, dmg: "19 burst / 3 gas", note: "Bursts and leaves caustic gas" },
+      { id: "shellback", name: "Shellback", hp: 100, dmg: "9", note: "Drums shockwaves along the floor" },
+      { id: "resource", name: "Crystal Runner", hp: 280, dmg: "0", note: "Flees on sight, drops crystals" },
+      { id: "rusher", name: "Rusher", hp: 125, dmg: "16", note: "Blocks hits from the front" },
+      { id: "tick", name: "Tick", hp: 10, dmg: "4", note: "Latches onto your back and bites" },
+      { id: "protector", name: "Protector", hp: 90, dmg: "15", note: "Shields another bug" },
+      { id: "borer", name: "Borer", hp: 55, dmg: "15", note: "Swims through rock and lunges out" },
+      { id: "tentacle", name: "Tentacle", hp: 125, dmg: "11", note: "" },
+      { id: "scorcher", name: "Scorcher", hp: 60, dmg: "4 flame / 2 fire", note: "Sweeps flame and leaves fire patches" },
+      { id: "squidboss", name: "Squid Boss", boss: true, hp: 1600, dmg: "10 ink / 6 pod / 34 flood", note: "Spits ink, drops pods, floods floor" }
+    ]
+  },
+  {
+    title: "Chapter 2: Rime",
+    bugs: [
+      { id: "gulp", name: "Gulp", hp: 80, dmg: "12", note: "Slams down, spreads slowing web" },
+      { id: "sling", name: "Sling", hp: 60, dmg: "8", note: "" },
+      { id: "kite", name: "Kite", hp: 60, dmg: "8", note: "Webs you and slows you down" }
+    ]
+  }
+];
+
+const root = document.getElementById("root");
+for (const ch of CHAPTERS) {
+  const sec = document.createElement("div");
+  sec.className = "sec";
+  sec.textContent = ch.title;
+  root.appendChild(sec);
+
+  for (const bug of ch.bugs) {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const img = document.createElement("img");
+    img.className = "clip";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.width = 640;
+    img.height = 360;
+    img.alt = bug.name + " clip";
+    img.src = "/guide/bugs/clips/" + bug.id + ".webp";
+    row.appendChild(img);
+
+    const info = document.createElement("div");
+    info.className = "info";
+
+    const nm = document.createElement("div");
+    nm.className = "nm";
+    nm.textContent = bug.name;
+    if (bug.boss) {
+      const tag = document.createElement("span");
+      tag.className = "boss";
+      tag.textContent = "Boss";
+      nm.appendChild(tag);
+    }
+    info.appendChild(nm);
+
+    const stats = document.createElement("div");
+    stats.className = "stats";
+
+    const hpStat = document.createElement("div");
+    hpStat.className = "stat";
+    hpStat.innerHTML = '<span class="big"></span><span class="lbl">HP</span>';
+    hpStat.firstChild.textContent = String(bug.hp);
+    stats.appendChild(hpStat);
+
+    const dmgStat = document.createElement("div");
+    dmgStat.className = "stat";
+    const dmgText = String(bug.dmg);
+    const dmgCls = dmgText.length > 4 ? "big multi" : "big";
+    dmgStat.innerHTML = '<span class="' + dmgCls + '"></span><span class="lbl">DMG</span>';
+    dmgStat.firstChild.textContent = dmgText;
+    stats.appendChild(dmgStat);
+
+    info.appendChild(stats);
+
+    if (bug.note) {
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = bug.note;
+      info.appendChild(note);
+    }
+
+    row.appendChild(info);
+    root.appendChild(row);
+  }
+}
+</script>
+</body>
+</html>
