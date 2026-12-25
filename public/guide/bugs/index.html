@@ -14,7 +14,13 @@ h2{font-size:16px;margin:0}
 .nav{font-size:12px;color:var(--muted-foreground,#666);text-decoration:none;white-space:nowrap}
 .nav:hover{color:#2f80ed}
 .sub{color:var(--muted-foreground,#666);margin-bottom:12px}
-.sec{font-size:20px;font-weight:800;margin:22px 0 6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border,#ddd);margin:0 0 14px;flex-wrap:wrap}
+.tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--muted-foreground,#666);cursor:pointer;border-radius:6px 6px 0 0;white-space:nowrap}
+.tab:hover{color:var(--foreground,#171717);background:var(--secondary,#f2f2f2)}
+.tab[aria-selected="true"]{color:#2f80ed;border-bottom-color:#2f80ed;background:none}
+.tab:focus-visible{outline:2px solid #2f80ed;outline-offset:-2px}
+.sec{font-size:20px;font-weight:800;margin:8px 0 6px}
+.empty{color:var(--muted-foreground,#666);padding:16px 0;border-top:1px solid var(--border,#ddd)}
 .row{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--border,#ddd);align-items:start}
 .clip{width:300px;max-width:100%;height:auto;aspect-ratio:16/9;border-radius:var(--radius,8px);display:block;background:#111;object-fit:cover}
 .info{min-width:0}
@@ -36,10 +42,13 @@ h2{font-size:16px;margin:0}
 <body>
 <div class="top"><h2>Drill Bots bugs</h2><a class="nav" href="/guide/moves">Fist moves</a></div>
 <div class="sub">Numbers are for solo play at the start of each chapter. DMG is one hit.</div>
-<div id="root"></div>
+<div id="tabs" class="tabs" role="tablist" aria-label="Chapters"></div>
+<div id="root" role="tabpanel"></div>
 <script>
 const CHAPTERS = [
   {
+    num: 1,
+    tab: "Chapter 1",
     title: "Chapter 1: Quake",
     bugs: [
       { id: "spider", name: "Spider", hp: 60, dmg: "8", note: "" },
@@ -52,11 +61,12 @@ const CHAPTERS = [
       { id: "tick", name: "Tick", hp: 10, dmg: "4", note: "Latches onto your back and bites" },
       { id: "protector", name: "Protector", hp: 90, dmg: "15", note: "Shields another bug" },
       { id: "tentacle", name: "Tentacle", hp: 125, dmg: "11", note: "" },
-      { id: "scorcher", name: "Scorcher", hp: 60, dmg: "4 flame / 2 fire", note: "Sweeps flame and leaves fire patches" },
       { id: "squidboss", name: "Squid Boss", boss: true, hp: 1600, dmg: "10 ink / 6 pod / 34 flood", note: "Spits ink, drops pods, floods floor" }
     ]
   },
   {
+    num: 2,
+    tab: "Chapter 2",
     title: "Chapter 2: Rime",
     bugs: [
       { id: "tack", name: "Tack", hp: 65, dmg: "14", note: "Fires a short spike from its tusks" },
@@ -65,17 +75,81 @@ const CHAPTERS = [
       { id: "husk", name: "Husk", hp: 60, dmg: "16", note: "Fires a shell, splits into two Pips when killed" },
       { id: "pip", name: "Pip", hp: 30, dmg: "8", note: "Crawls up and bites" },
       { id: "loom", name: "Loom", hp: 60, dmg: "14", note: "Shuts the path with a thick web, guns break it" },
+      { id: "scorcher", name: "Scorcher", hp: 60, dmg: "4 flame / 2 fire", note: "Sweeps flame and leaves fire patches" },
       { id: "borer", name: "Borer", hp: 55, dmg: "15", note: "Swims through rock and lunges out" }
     ]
+  },
+  {
+    num: 3,
+    tab: "Chapter 3",
+    title: "Chapter 3: Surge",
+    bugs: [
+      { id: "taproot", name: "Taproot", hp: 85, dmg: "15", note: "Sends a root along the floor that pops a thorn" },
+      { id: "burr", name: "Burr", hp: 75, dmg: "14", note: "Bowls a spiky seed along the floor, punch before it opens" },
+      { id: "crook", name: "Crook", hp: 80, dmg: "14", note: "Slides its claw past you, cuts on the return" },
+      { id: "wedge", name: "Wedge", hp: 80, dmg: "11", note: "Pries a ceiling block loose to drop on you" }
+    ]
+  },
+  {
+    num: 4,
+    tab: "Chapter 4",
+    title: "Chapter 4: Blight",
+    bugs: [
+      { id: "omen", name: "Omen", hp: 90, dmg: "15", note: "Marks your spot, blinks across, and crushes the mark" },
+      { id: "reprise", name: "Reprise", hp: 100, dmg: "16", note: "Records your movement, then sends a copy back along it" },
+      { id: "prism", name: "Prism", hp: 95, dmg: "18", note: "Fires a bent ray through a lens, punch the lens" },
+      { id: "votive", name: "Votive", hp: 110, dmg: "18", note: "Lifts three stones around you and claps them shut" },
+      { id: "hush", name: "Hush", hp: 95, dmg: "16", note: "Reverses gravity in a pocket, then drops loose stones" }
+    ]
+  },
+  {
+    num: 5,
+    tab: "Chapter 5",
+    title: "Chapter 5: Cinder",
+    empty: "No Chapter 5 bugs in the game yet.",
+    bugs: []
   }
 ];
 
+const tabsEl = document.getElementById("tabs");
 const root = document.getElementById("root");
-for (const ch of CHAPTERS) {
+const buttons = [];
+
+function chapterFromHash() {
+  const m = /^#(?:chapter-|ch)?([1-5])$/i.exec(location.hash);
+  return m ? Number(m[1]) : 1;
+}
+
+function renderChapter(num, updateHash) {
+  const ch = CHAPTERS.find((c) => c.num === num) || CHAPTERS[0];
+  buttons.forEach((btn, idx) => {
+    const selected = CHAPTERS[idx].num === ch.num;
+    btn.setAttribute("aria-selected", selected ? "true" : "false");
+    btn.tabIndex = selected ? 0 : -1;
+  });
+
+  if (updateHash) {
+    const nextHash = "#chapter-" + ch.num;
+    if (location.hash !== nextHash) {
+      history.replaceState(null, "", nextHash);
+    }
+  }
+
+  root.innerHTML = "";
+  root.setAttribute("aria-labelledby", "tab-chapter-" + ch.num);
+
   const sec = document.createElement("div");
   sec.className = "sec";
   sec.textContent = ch.title;
   root.appendChild(sec);
+
+  if (ch.bugs.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = ch.empty || "No bugs in this chapter yet.";
+    root.appendChild(empty);
+    return;
+  }
 
   for (const bug of ch.bugs) {
     const row = document.createElement("div");
@@ -83,7 +157,6 @@ for (const ch of CHAPTERS) {
 
     const img = document.createElement("img");
     img.className = "clip";
-    img.loading = "lazy";
     img.decoding = "async";
     img.width = 640;
     img.height = 360;
@@ -135,6 +208,32 @@ for (const ch of CHAPTERS) {
     root.appendChild(row);
   }
 }
+
+CHAPTERS.forEach((ch, idx) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "tab";
+  btn.id = "tab-chapter-" + ch.num;
+  btn.setAttribute("role", "tab");
+  btn.setAttribute("aria-controls", "root");
+  btn.setAttribute("aria-selected", "false");
+  btn.title = ch.title;
+  btn.textContent = ch.tab;
+  btn.addEventListener("click", () => renderChapter(ch.num, true));
+  btn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const next = (idx + (e.key === "ArrowRight" ? 1 : -1) + CHAPTERS.length) % CHAPTERS.length;
+      buttons[next].focus();
+      renderChapter(CHAPTERS[next].num, true);
+    }
+  });
+  tabsEl.appendChild(btn);
+  buttons.push(btn);
+});
+
+window.addEventListener("hashchange", () => renderChapter(chapterFromHash(), false));
+renderChapter(chapterFromHash(), false);
 </script>
 </body>
 </html>
