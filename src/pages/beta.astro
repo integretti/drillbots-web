@@ -2,6 +2,7 @@
 // Swap these lines when the beta clip changes (supports image clips or .mp4/.webm videos).
 const HERO_CLIP = '/beta/air-combo.mp4';
 const HERO_POSTER = '/beta/air-combo.jpg';
+const HERO_FALLBACK = '/beta/air-combo.webp';
 const HERO_ALT =
 	'A drilling robot leaps into mid-air combos against bugs in underground caverns.';
 const isVideoClip = /\.(mp4|webm)$/i.test(HERO_CLIP);
@@ -55,17 +56,37 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 					<h1 id="page-title" class="title">{PAGE_TITLE}</h1>
 					<div class="clip-frame">
 						{isVideoClip ? (
-							<video
-								id="hero-clip"
-								src={HERO_CLIP}
-								poster={HERO_POSTER}
-								class="clip-media"
-								loop
-								muted
-								playsinline
-								preload="metadata"
-								aria-label={HERO_ALT}
-							/>
+							<>
+								<video
+									id="hero-clip"
+									src={HERO_CLIP}
+									poster={HERO_POSTER}
+									data-fallback={HERO_FALLBACK}
+									class="clip-media"
+									autoplay
+									loop
+									muted
+									playsinline
+									preload="auto"
+									aria-label={HERO_ALT}
+								/>
+								<button
+									id="clip-play-btn"
+									type="button"
+									class="clip-play-btn"
+									aria-label="Play gameplay clip"
+									hidden
+								>
+									<svg
+										viewBox="0 0 24 24"
+										fill="currentColor"
+										aria-hidden="true"
+										class="clip-play-icon"
+									>
+										<path d="M8.5 5.5v13l11-6.5-11-6.5z" />
+									</svg>
+								</button>
+							</>
 						) : (
 							<img
 								src={HERO_CLIP}
@@ -76,11 +97,6 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 							/>
 						)}
 					</div>
-					<p class="lead">
-						DrillBots is a side-view action game about a drilling robot fighting bugs deep
-						underground, solo or with a friend. Leave your email and we'll send you the beta
-						when it's ready.
-					</p>
 				</section>
 
 				<section class="card" aria-label="Beta sign-up form">
@@ -227,7 +243,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 								/>
 							</svg>
 						</div>
-						<p class="thanks-text">Thanks! We'll email you when the beta is ready.</p>
+						<p class="thanks-text">We'll send you the beta when it's ready.</p>
 					</div>
 				</section>
 			</div>
@@ -236,27 +252,221 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		<script is:inline>
 			(() => {
 				const heroClip = document.getElementById('hero-clip');
+				const clipPlayBtn = document.getElementById('clip-play-btn');
 				if (heroClip instanceof HTMLVideoElement) {
+					const clipFrame = heroClip.closest('.clip-frame');
+					const fallbackSrc = heroClip.dataset.fallback || '';
 					const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-					const syncClipMotion = () => {
+					const MOTION_CHECK_MS = 1200;
+					const LOADING_GRACE_MS = 2600;
+					const MIN_TIME_ADVANCE_S = 0.05;
+
+					let userStarted = false;
+					let fallbackActive = false;
+					let fallbackImg = null;
+					let checkTimer = null;
+					let graceTimer = null;
+					let checkStartTime = 0;
+					let needsInitialCheck = false;
+
+					const wantsMotion = () => !reducedMotion.matches || userStarted;
+
+					const clearWatchdogs = () => {
+						if (checkTimer !== null) {
+							window.clearTimeout(checkTimer);
+							checkTimer = null;
+						}
+						if (graceTimer !== null) {
+							window.clearTimeout(graceTimer);
+							graceTimer = null;
+						}
+					};
+
+					const swapToFallback = () => {
+						if (fallbackActive || !fallbackSrc || !clipFrame || !wantsMotion()) return;
+						fallbackActive = true;
+						needsInitialCheck = false;
+						clearWatchdogs();
+						if (clipPlayBtn) clipPlayBtn.hidden = true;
+
+						const img = document.createElement('img');
+						img.className = 'clip-media clip-fallback';
+						img.alt = heroClip.getAttribute('aria-label') || '';
+						img.width = 640;
+						img.height = 360;
+						img.decoding = 'async';
+						const finalizeFallback = () => {
+							if (!fallbackActive || fallbackImg !== img) return;
+							heroClip.pause();
+							heroClip.hidden = true;
+						};
+						img.addEventListener('load', finalizeFallback, { once: true });
+						img.addEventListener(
+							'error',
+							() => {
+								if (fallbackImg === img) {
+									img.remove();
+									fallbackImg = null;
+									fallbackActive = false;
+									heroClip.hidden = false;
+								}
+							},
+							{ once: true }
+						);
+						img.src = fallbackSrc;
+						fallbackImg = img;
+						clipFrame.appendChild(img);
+						if (img.complete && img.naturalWidth > 0) {
+							finalizeFallback();
+						}
+					};
+
+					const removeFallback = () => {
+						fallbackActive = false;
+						if (fallbackImg) {
+							fallbackImg.remove();
+							fallbackImg = null;
+						}
+						heroClip.hidden = false;
+					};
+
+					const hasVideoMoved = () =>
+						!heroClip.paused &&
+						heroClip.readyState >= 2 &&
+						Math.abs(heroClip.currentTime - checkStartTime) > MIN_TIME_ADVANCE_S;
+
+					const startWatchdog = () => {
+						clearWatchdogs();
+						if (fallbackActive || document.hidden || !wantsMotion()) return;
+						needsInitialCheck = false;
+						checkStartTime = heroClip.currentTime;
+
+						checkTimer = window.setTimeout(() => {
+							checkTimer = null;
+							if (fallbackActive || document.hidden || !wantsMotion()) return;
+							if (hasVideoMoved()) return;
+							if (heroClip.error || heroClip.networkState === 3 || heroClip.paused || heroClip.readyState >= 2) {
+								swapToFallback();
+								return;
+							}
+							graceTimer = window.setTimeout(() => {
+								graceTimer = null;
+								if (fallbackActive || document.hidden || !wantsMotion()) return;
+								if (!hasVideoMoved()) {
+									swapToFallback();
+								}
+							}, LOADING_GRACE_MS - MOTION_CHECK_MS);
+						}, MOTION_CHECK_MS);
+					};
+
+					const showStillForReducedMotion = () => {
+						clearWatchdogs();
+						needsInitialCheck = false;
+						removeFallback();
+						heroClip.pause();
+						heroClip.removeAttribute('autoplay');
+						heroClip.preload = 'none';
+						heroClip.load();
+						if (clipPlayBtn) clipPlayBtn.hidden = false;
+					};
+
+					const attemptPlay = () => {
+						if (fallbackActive || !wantsMotion()) return;
 						heroClip.muted = true;
 						heroClip.defaultMuted = true;
 						heroClip.playsInline = true;
 						heroClip.loop = true;
 						heroClip.playbackRate = 1;
-						if (reducedMotion.matches) {
-							heroClip.pause();
-							heroClip.removeAttribute('autoplay');
-							heroClip.load();
-						} else {
-							heroClip.setAttribute('autoplay', '');
-							heroClip.play().catch(() => {});
+						heroClip.preload = 'auto';
+						if (clipPlayBtn) clipPlayBtn.hidden = true;
+						if (document.hidden) {
+							needsInitialCheck = true;
+							return;
+						}
+						if (heroClip.error) {
+							swapToFallback();
+							return;
+						}
+						startWatchdog();
+						try {
+							const playPromise = heroClip.play();
+							if (playPromise && typeof playPromise.then === 'function') {
+								playPromise.catch((err) => {
+									if (!wantsMotion() || document.hidden) return;
+									if (err && err.name === 'AbortError' && !heroClip.paused) return;
+									swapToFallback();
+								});
+							}
+						} catch {
+							if (wantsMotion() && !document.hidden) {
+								swapToFallback();
+							}
 						}
 					};
-					syncClipMotion();
-					if (typeof reducedMotion.addEventListener === 'function') {
-						reducedMotion.addEventListener('change', syncClipMotion);
+
+					const syncClipMotion = () => {
+						if (wantsMotion()) {
+							heroClip.setAttribute('autoplay', '');
+							attemptPlay();
+						} else {
+							showStillForReducedMotion();
+						}
+					};
+
+					heroClip.addEventListener('timeupdate', () => {
+						if (checkTimer !== null || graceTimer !== null) {
+							if (hasVideoMoved()) {
+								clearWatchdogs();
+							}
+						}
+					});
+
+					heroClip.addEventListener('play', () => {
+						if (!wantsMotion()) {
+							showStillForReducedMotion();
+						}
+					});
+
+					heroClip.addEventListener('error', () => {
+						if (wantsMotion() && !document.hidden) {
+							swapToFallback();
+						}
+					});
+
+					if (clipPlayBtn) {
+						clipPlayBtn.addEventListener('click', () => {
+							userStarted = true;
+							attemptPlay();
+						});
 					}
+
+					const resumeIfPaused = () => {
+						if (document.hidden || fallbackActive || !wantsMotion()) return;
+						if (heroClip.paused || needsInitialCheck) {
+							attemptPlay();
+						}
+					};
+
+					document.addEventListener('visibilitychange', () => {
+						if (document.hidden) {
+							clearWatchdogs();
+						} else {
+							resumeIfPaused();
+						}
+					});
+					window.addEventListener('pageshow', resumeIfPaused);
+					window.addEventListener('focus', resumeIfPaused);
+
+					if (typeof reducedMotion.addEventListener === 'function') {
+						reducedMotion.addEventListener('change', () => {
+							if (reducedMotion.matches) {
+								userStarted = false;
+							}
+							syncClipMotion();
+						});
+					}
+
+					syncClipMotion();
 				}
 
 				const MAX_GAMES = 10;
@@ -870,6 +1080,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		width: min(56vw, 220px);
 		height: auto;
 		display: block;
+		margin-bottom: -0.45rem;
 	}
 
 	.title {
@@ -881,6 +1092,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 	}
 
 	.clip-frame {
+		position: relative;
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		border-radius: 12px;
@@ -897,11 +1109,51 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		object-fit: cover;
 	}
 
-	.lead {
-		font-size: 0.98rem;
-		line-height: 1.55;
-		color: #cfd5df;
-		max-width: 48ch;
+	.clip-frame :global(.clip-fallback) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.clip-play-btn {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		width: 64px;
+		height: 64px;
+		border-radius: 999px;
+		border: 2px solid rgba(255, 255, 255, 0.78);
+		background: rgba(10, 12, 16, 0.74);
+		color: #ffffff;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+		transition: background-color 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+	}
+
+	.clip-play-btn:hover {
+		background: rgba(26, 159, 255, 0.88);
+		border-color: #ffffff;
+	}
+
+	.clip-play-btn:active {
+		transform: translate(-50%, -50%) scale(0.96);
+	}
+
+	.clip-play-btn:focus-visible {
+		outline: 2px solid #ffffff;
+		outline-offset: 3px;
+	}
+
+	.clip-play-icon {
+		width: 28px;
+		height: 28px;
+		display: block;
 	}
 
 	.card {
@@ -1340,6 +1592,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		.logo {
 			width: 260px;
 			margin-left: -62px;
+			margin-bottom: -0.55rem;
 		}
 
 		.card {
