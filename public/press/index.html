@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrillBots Press Kit</title>
+<meta name="description" content="Press kit for DrillBots, an action roguelike for 1 to 2 players by Integretti.">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;padding:16px 20px 48px;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);background:#fff;color:#171717;font-size:14px;line-height:1.5}
+a{color:#2f80ed;text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:980px;margin:0 auto}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #ddd}
+.top-title{font-size:16px;font-weight:700;margin:0}
+.nav{font-size:13px;color:#666;white-space:nowrap}
+.nav:hover{color:#2f80ed;text-decoration:none}
+.banner{background:#0a0a0a;color:#fff;border-radius:10px;padding:26px 28px;display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:24px;overflow:hidden;position:relative}
+.banner-logo{height:92px;width:auto;display:block;flex-shrink:0}
+.banner-copy{flex:1;min-width:0}
+.banner-copy h1{margin:0 0 6px;font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-0.01em}
+.banner-copy p{margin:0;color:#c8c8cc;font-size:14px;max-width:560px}
+.overview{display:grid;grid-template-columns:1.55fr 1fr;gap:28px;align-items:start;margin-bottom:28px}
+h2{font-size:18px;font-weight:800;margin:0 0 10px;line-height:1.25}
+.lead{margin:0 0 18px;color:#262626}
+.features{list-style:none;margin:0;padding:0;border-top:1px solid #ddd}
+.features li{padding:10px 0;border-bottom:1px solid #ddd}
+.features strong{display:block;font-size:14px;font-weight:700;margin-bottom:2px;color:#171717}
+.features span{color:#555;font-size:13px;display:block}
+.fact-card{border:1px solid #ddd;border-radius:8px;padding:16px 18px;background:#fafafa}
+.facts{margin:0;display:grid;grid-template-columns:1fr;gap:10px}
+.fact-row{padding-top:10px;border-top:1px solid #e6e6e6}
+.fact-row:first-child{padding-top:0;border-top:none}
+.fact-row dt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#777;margin-bottom:2px}
+.fact-row dd{margin:0;font-size:13.5px;font-weight:600;color:#171717}
+.section{padding-top:24px;margin-top:24px;border-top:1px solid #ddd}
+.sec-sub{color:#666;font-size:13px;margin:-4px 0 14px}
+.shot-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.media-card{border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.media-thumb{display:block;background:#111;aspect-ratio:16/9;overflow:hidden;position:relative}
+.media-thumb img,.media-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.clip-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.clip-play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,0.85);background:rgba(10,10,10,0.78);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.clip-play-btn:hover{background:#2f80ed;border-color:#2f80ed}
+.clip-play-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.clip-play-btn svg{width:22px;height:22px;display:block;margin-left:2px}
+.clip-play-btn[hidden]{display:none}
+.media-foot{padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;flex-wrap:wrap}
+.media-cap{color:#262626;font-weight:600;min-width:0}
+.media-meta{color:#777;font-size:12px;font-weight:400;display:block}
+.dl{display:inline-block;padding:5px 10px;border:1px solid #d0d7e2;border-radius:6px;background:#f5f8fc;color:#2f80ed;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.dl:hover{background:#2f80ed;color:#fff;border-color:#2f80ed;text-decoration:none}
+.logo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.logo-card{border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.logo-stage{height:144px;background:#0e0e11;display:flex;align-items:center;justify-content:center;padding:18px}
+.logo-stage img{max-width:100%;max-height:100%;width:auto;height:auto;display:block;object-fit:contain}
+.logo-stage.cover{padding:0}
+.logo-stage.cover img{width:100%;height:100%;object-fit:cover}
+.contact-box{border:1px solid #ddd;border-radius:8px;padding:18px 20px;background:#fafafa;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.contact-who{font-weight:700;font-size:15px}
+.contact-sub{color:#666;font-size:13px;margin-top:2px}
+.contact-btn{display:inline-block;padding:8px 14px;border-radius:6px;background:#2f80ed;color:#fff;font-weight:700;font-size:13px}
+.contact-btn:hover{background:#1f6ad0;text-decoration:none}
+footer{margin-top:32px;padding-top:14px;border-top:1px solid #ddd;color:#777;font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (max-width:760px){
+  body{padding:12px 14px 36px}
+  .banner{flex-direction:column;align-items:flex-start;padding:20px}
+  .banner-logo{height:68px;max-width:100%}
+  .banner-copy h1{font-size:20px}
+  .overview{grid-template-columns:minmax(0,1fr);gap:20px}
+  .media-grid{grid-template-columns:minmax(0,1fr)}
+  .logo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:480px){
+  .logo-grid{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="top-title">DrillBots Press Kit</div>
+    <a class="nav" href="/">drillbots.com</a>
+  </div>
+
+  <header class="banner">
+    <img class="banner-logo" src="/press/logos/DrillBots-Logo.png" alt="DrillBots">
+    <div class="banner-copy">
+      <h1>DrillBots</h1>
+      <p>Side-view action roguelike for 1 to 2 players by Integretti. Assets, screenshots, combat GIFs, and fact sheet for press and publishers.</p>
+    </div>
+  </header>
+
+  <section class="overview">
+    <div>
+      <h2>About the Game</h2>
+      <p class="lead">DrillBots is a side-view action roguelike for 1 to 2 players, playable solo or in local and online co-op. Drill through destructible rock, fight underground bug swarms with aerial melee combos, extract mineral crystals to fuel your transport, and descend through five biomes toward each chapter's gatekeeper boss.</p>
+
+      <h2>Key Features</h2>
+      <ul class="features">
+        <li>
+          <strong>Acrobatic Vertical Combat</strong>
+          <span>Drill through destructible rock and chain ground and aerial melee combos, throws, wall slams, and heavy slams against underground bug swarms.</span>
+        </li>
+        <li>
+          <strong>Elemental Upgrades</strong>
+          <span>Each run offers four of seven elements to combine, for thousands of combinations.</span>
+        </li>
+        <li>
+          <strong>1-2p Local &amp; Online Co-op</strong>
+          <span>Play solo or with a partner on the couch or over Steam with a dynamic shared-to-split camera, teammate revives, and side-by-side upgrade stations.</span>
+        </li>
+        <li>
+          <strong>5-Chapter Descent &amp; Bosses</strong>
+          <span>Chart a branching planet route map across five biomes (Quake, Rime, Surge, Blight, Cinder) with optional underground robot towns, mini-bosses, and a gatekeeper boss ending each chapter.</span>
+        </li>
+        <li>
+          <strong>3 Mineral Mission Types</strong>
+          <span>Extract minerals and haul crystals back to the transport across three mission modes: Heartstones, Drill Rig, and Brood Break.</span>
+        </li>
+      </ul>
+    </div>
+
+    <aside class="fact-card" aria-label="Fact Sheet">
+      <h2>Fact Sheet</h2>
+      <dl class="facts">
+        <div class="fact-row">
+          <dt>Developer</dt>
+          <dd>Integretti</dd>
+        </div>
+        <div class="fact-row">
+          <dt>Genre</dt>
+          <dd>Action / Roguelike</dd>
+        </div>
+        <div class="fact-row">
+          <dt>Modes</dt>
+          <dd>Solo / 2-Player Local &amp; Online Co-op</dd>
+        </div>
+        <div class="fact-row">
+          <dt>Platforms</dt>
+          <dd>PC / Switch / PS5 / Xbox</dd>
+        </div>
+        <div class="fact-row">
+          <dt>Status</dt>
+          <dd>Production</dd>
+        </div>
+        <div class="fact-row">
+          <dt>Release Timing</dt>
+          <dd>Private Beta (2026)<br>Steam Demo &amp; Early Access (2027)<br>1.0 + Console Launch (2028)</dd>
+        </div>
+        <div class="fact-row">
+          <dt>Press Contact</dt>
+          <dd>Nicola Geretti - Founder<br><a href="mailto:nicola@integretti.com">nicola@integretti.com</a></dd>
+        </div>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="section" id="screenshots">
+    <h2>Screenshots</h2>
+    <div class="sec-sub" data-media-sub="screenshots">In-game captures from the current build (1920x1080 PNG). Click any image to view full size or download directly.</div>
+    <div class="shot-grid">
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/coop-drill-rig.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/coop-drill-rig-web.jpg" alt="Two player robots fighting bugs around an active drill rig in an ice cavern" width="1280" height="720" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Two-Player Drill Rig Fight<span class="media-meta" data-media-meta="shot-coop-drill-rig">PNG, 1920x1080, 2.0 MB</span></div>
+          <a class="dl" href="/press/screenshots/coop-drill-rig.png" download="DrillBots-Two-Player-Drill-Rig-Fight.png">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/mega-punch.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/mega-punch-web.jpg" alt="Robot landing a charged mega punch blast through bugs on a cavern ledge" width="1280" height="720" loading="lazy" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Mega Punch<span class="media-meta" data-media-meta="shot-mega-punch">PNG, 1920x1080, 2.0 MB</span></div>
+          <a class="dl" href="/press/screenshots/mega-punch.png" download="DrillBots-Mega-Punch.png">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/air-combo.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/air-combo-web.jpg" alt="Robot juggling a bug in midair during an aerial combo in a lava cavern" width="1280" height="720" loading="lazy" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Air Combo<span class="media-meta" data-media-meta="shot-air-combo">PNG, 1920x1080, 1.7 MB</span></div>
+          <a class="dl" href="/press/screenshots/air-combo.png" download="DrillBots-Air-Combo.png">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/drilling-through-rock.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/drilling-through-rock-web.jpg" alt="Robot breaking out of cavern rock at an angle while drilling" width="1280" height="720" loading="lazy" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Drilling Through Rock<span class="media-meta" data-media-meta="shot-drilling-through-rock">PNG, 1920x1080, 1.9 MB</span></div>
+          <a class="dl" href="/press/screenshots/drilling-through-rock.png" download="DrillBots-Drilling-Through-Rock.png">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/squid-boss.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/squid-boss-web.jpg" alt="Robot fighting the tall green squid boss inside an underground cavern" width="1280" height="720" loading="lazy" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Squid Boss<span class="media-meta" data-media-meta="shot-squid-boss">PNG, 1920x1080, 1.7 MB</span></div>
+          <a class="dl" href="/press/screenshots/squid-boss.png" download="DrillBots-Squid-Boss.png">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/air-fight.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/air-fight-web.jpg" alt="Robot battling flying bugs midair in a purple underground cavern" width="1280" height="720" loading="lazy" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Air Fight<span class="media-meta" data-media-meta="shot-air-fight">PNG, 1920x1080, 1.7 MB</span></div>
+          <a class="dl" href="/press/screenshots/air-fight.png" download="DrillBots-Air-Fight.png">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/home-base.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/home-base-web.jpg" alt="Two robots in the industrial home base workshop beside the transport pod" width="1280" height="720" loading="lazy" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Home Base<span class="media-meta" data-media-meta="shot-home-base">PNG, 1920x1080, 2.0 MB</span></div>
+          <a class="dl" href="/press/screenshots/home-base.png" download="DrillBots-Home-Base.png">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <a class="media-thumb" href="/press/screenshots/lanternfall-town.png" target="_blank" rel="noopener">
+          <img src="/press/screenshots/lanternfall-town-web.jpg" alt="Robot running past shops and townsfolk in Lanternfall underground robot town" width="1280" height="720" loading="lazy" decoding="async">
+        </a>
+        <div class="media-foot">
+          <div class="media-cap">Lanternfall Robot Town<span class="media-meta" data-media-meta="shot-lanternfall-town">PNG, 1920x1080, 2.3 MB</span></div>
+          <a class="dl" href="/press/screenshots/lanternfall-town.png" download="DrillBots-Lanternfall-Robot-Town.png">Download</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="gifs">
+    <h2>Combat GIFs</h2>
+    <div class="sec-sub" data-media-sub="clips">Short looping combat clips from the current build. Downloads are full-speed GIFs.</div>
+    <div class="media-grid">
+      <div class="media-card">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/bug-burst-web.mp4" data-fallback="/press/clips/bug-burst.webp" poster="/press/clips/bug-burst.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Bug Burst combat clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Bug Burst clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Bug Burst<span class="media-meta" data-media-meta="bug-burst">GIF, 640x360, 5.7 MB</span></div>
+          <a class="dl" href="/press/clips/bug-burst.gif" download="DrillBots-Bug-Burst.gif">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/drill-execution-web.mp4" data-fallback="/press/clips/drill-execution.webp" poster="/press/clips/drill-execution.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Drill Execution combat clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Drill Execution clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Drill Execution<span class="media-meta" data-media-meta="drill-execution">GIF, 640x360, 6.4 MB</span></div>
+          <a class="dl" href="/press/clips/drill-execution.gif" download="DrillBots-Drill-Execution.gif">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/air-combo-web.mp4" data-fallback="/press/clips/air-combo.webp" poster="/press/clips/air-combo.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Air Combo combat clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Air Combo clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Air Combo<span class="media-meta" data-media-meta="air-combo">GIF, 640x360, 8.5 MB</span></div>
+          <a class="dl" href="/press/clips/air-combo.gif" download="DrillBots-Air-Combo.gif">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/mega-punch-web.mp4" data-fallback="/press/clips/mega-punch.webp" poster="/press/clips/mega-punch.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Mega Punch combat clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Mega Punch clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Mega Punch<span class="media-meta" data-media-meta="mega-punch">GIF, 640x360, 5.7 MB</span></div>
+          <a class="dl" href="/press/clips/mega-punch.gif" download="DrillBots-Mega-Punch.gif">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/wall-breach-web.mp4" data-fallback="/press/clips/wall-breach.webp" poster="/press/clips/wall-breach.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Wall Breach combat clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Wall Breach clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Wall Breach<span class="media-meta" data-media-meta="wall-breach">GIF, 640x360, 5.2 MB</span></div>
+          <a class="dl" href="/press/clips/wall-breach.gif" download="DrillBots-Wall-Breach.gif">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/squid-boss-web.mp4" data-fallback="/press/clips/squid-boss.webp" poster="/press/clips/squid-boss.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Squid Boss combat clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Squid Boss clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Squid Boss<span class="media-meta" data-media-meta="squid-boss">GIF, 640x360, 7.3 MB</span></div>
+          <a class="dl" href="/press/clips/squid-boss.gif" download="DrillBots-Squid-Boss.gif">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card" data-clip-card="drill-rig-mission">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/drill-rig-mission-web.mp4" data-fallback="/press/clips/drill-rig-mission.webp" poster="/press/clips/drill-rig-mission.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Drill Rig combat and extraction clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Drill Rig Mission clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Drill Rig Mission<span class="media-meta" data-media-meta="drill-rig-mission">GIF, 640x360, 5.9 MB</span></div>
+          <a class="dl" href="/press/clips/drill-rig-mission.gif" download="DrillBots-Drill-Rig-Mission.gif">Download</a>
+        </div>
+      </div>
+
+      <div class="media-card" data-clip-card="frozen-bug-shatter">
+        <div class="media-thumb clip-frame">
+          <video class="clip-video" data-src="/press/clips/frozen-bug-shatter-web.mp4" data-fallback="/press/clips/frozen-bug-shatter.webp" poster="/press/clips/frozen-bug-shatter.jpg" width="960" height="540" loop muted playsinline preload="none" aria-label="Frozen Bug Shatter combat clip"></video>
+          <button type="button" class="clip-play-btn" aria-label="Play Frozen Bug Shatter clip" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5-11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Frozen Bug Shatter<span class="media-meta" data-media-meta="frozen-bug-shatter">GIF, 640x360, 6.9 MB</span></div>
+          <a class="dl" href="/press/clips/frozen-bug-shatter.gif" download="DrillBots-Frozen-Bug-Shatter.gif">Download</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="logos">
+    <h2>Logos, Icon &amp; Key Art</h2>
+    <div class="sec-sub">Master logo, game icons, key art, and studio marks.</div>
+    <div class="logo-grid">
+      <div class="logo-card">
+        <div class="logo-stage">
+          <img src="/press/logos/DrillBots-Logo.png" alt="DrillBots master logo" loading="lazy" decoding="async">
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Master Logo<span class="media-meta">Transparent PNG, 1280x720</span></div>
+          <a class="dl" href="/press/logos/DrillBots-Logo.png" download="DrillBots-Logo.png">Download</a>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage">
+          <img src="/press/logos/DrillBots-Icon-256.png" alt="DrillBots game icon" loading="lazy" decoding="async">
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Game Icon<span class="media-meta">PNG, 256x256</span></div>
+          <a class="dl" href="/press/logos/DrillBots-Icon-256.png" download="DrillBots-Icon-256.png">Download</a>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage">
+          <img src="/press/logos/DrillBots-Icon-Mono.png" alt="DrillBots monochrome icon" loading="lazy" decoding="async">
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Monochrome Icon<span class="media-meta">PNG, 1024x1024</span></div>
+          <a class="dl" href="/press/logos/DrillBots-Icon-Mono.png" download="DrillBots-Icon-Mono.png">Download</a>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage cover">
+          <img src="/press/logos/DrillBots-KeyArt.jpg" alt="DrillBots key art" loading="lazy" decoding="async">
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Key Art<span class="media-meta">JPG, 1920x1116</span></div>
+          <a class="dl" href="/press/logos/DrillBots-KeyArt.jpg" download="DrillBots-KeyArt.jpg">Download</a>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage">
+          <img src="/press/logos/Integretti-Mark.png" alt="Integretti studio mark" loading="lazy" decoding="async">
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Integretti Mark<span class="media-meta">Transparent PNG, 650x650</span></div>
+          <a class="dl" href="/press/logos/Integretti-Mark.png" download="Integretti-Mark.png">Download</a>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage">
+          <img src="/press/logos/Integretti-Wordmark.png" alt="Integretti wordmark" loading="lazy" decoding="async">
+        </div>
+        <div class="media-foot">
+          <div class="media-cap">Integretti Wordmark<span class="media-meta">Transparent PNG, 2131x209</span></div>
+          <a class="dl" href="/press/logos/Integretti-Wordmark.png" download="Integretti-Wordmark.png">Download</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <h2>Contact</h2>
+    <div class="contact-box">
+      <div>
+        <div class="contact-who">Nicola Geretti - Founder</div>
+        <div class="contact-sub">Integretti</div>
+      </div>
+      <a class="contact-btn" href="mailto:nicola@integretti.com">nicola@integretti.com</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>DrillBots by Integretti</span>
+    <a href="/">Back to drillbots.com</a>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const frames = Array.from(document.querySelectorAll('.clip-frame'));
+  if (frames.length === 0) return;
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const MOTION_CHECK_MS = 1200;
+  const LOADING_GRACE_MS = 2600;
+  const MIN_TIME_ADVANCE_S = 0.05;
+  const controllers = [];
+
+  function initClip(clipFrame) {
+    const video = clipFrame.querySelector('.clip-video');
+    const playBtn = clipFrame.querySelector('.clip-play-btn');
+    if (!(video instanceof HTMLVideoElement)) return null;
+
+    const srcUrl = video.dataset.src || '';
+    const fallbackSrc = video.dataset.fallback || '';
+    let inView = false;
+    let srcAttached = false;
+    let userStarted = false;
+    let fallbackActive = false;
+    let fallbackImg = null;
+    let checkTimer = null;
+    let graceTimer = null;
+    let checkStartTime = 0;
+    let needsInitialCheck = false;
+
+    const wantsMotion = () => !reducedMotion.matches || userStarted;
+
+    const clearWatchdogs = () => {
+      if (checkTimer !== null) {
+        window.clearTimeout(checkTimer);
+        checkTimer = null;
+      }
+      if (graceTimer !== null) {
+        window.clearTimeout(graceTimer);
+        graceTimer = null;
+      }
+    };
+
+    const swapToFallback = () => {
+      if (fallbackActive || !fallbackSrc || !wantsMotion() || !inView) return;
+      fallbackActive = true;
+      needsInitialCheck = false;
+      clearWatchdogs();
+      if (playBtn) playBtn.hidden = true;
+
+      const img = document.createElement('img');
+      img.className = 'clip-fallback';
+      img.alt = video.getAttribute('aria-label') || '';
+      img.width = 640;
+      img.height = 360;
+      img.decoding = 'async';
+      const finalizeFallback = () => {
+        if (!fallbackActive || fallbackImg !== img) return;
+        video.pause();
+        video.hidden = true;
+      };
+      img.addEventListener('load', finalizeFallback, { once: true });
+      img.addEventListener(
+        'error',
+        () => {
+          if (fallbackImg === img) {
+            img.remove();
+            fallbackImg = null;
+            fallbackActive = false;
+            video.hidden = false;
+          }
+        },
+        { once: true }
+      );
+      img.src = fallbackSrc;
+      fallbackImg = img;
+      clipFrame.appendChild(img);
+      if (img.complete && img.naturalWidth > 0) {
+        finalizeFallback();
+      }
+    };
+
+    const removeFallback = () => {
+      fallbackActive = false;
+      if (fallbackImg) {
+        fallbackImg.remove();
+        fallbackImg = null;
+      }
+      video.hidden = false;
+    };
+
+    const hasVideoMoved = () =>
+      !video.paused &&
+      video.readyState >= 2 &&
+      Math.abs(video.currentTime - checkStartTime) > MIN_TIME_ADVANCE_S;
+
+    const startWatchdog = () => {
+      clearWatchdogs();
+      if (fallbackActive || document.hidden || !wantsMotion() || !inView) return;
+      needsInitialCheck = false;
+      checkStartTime = video.currentTime;
+
+      checkTimer = window.setTimeout(() => {
+        checkTimer = null;
+        if (fallbackActive || document.hidden || !wantsMotion() || !inView) return;
+        if (hasVideoMoved()) return;
+        if (video.error || video.networkState === 3 || video.paused || video.readyState >= 2) {
+          swapToFallback();
+          return;
+        }
+        graceTimer = window.setTimeout(() => {
+          graceTimer = null;
+          if (fallbackActive || document.hidden || !wantsMotion() || !inView) return;
+          if (!hasVideoMoved()) {
+            swapToFallback();
+          }
+        }, LOADING_GRACE_MS - MOTION_CHECK_MS);
+      }, MOTION_CHECK_MS);
+    };
+
+    const showStillForReducedMotion = () => {
+      clearWatchdogs();
+      needsInitialCheck = false;
+      removeFallback();
+      video.pause();
+      video.removeAttribute('autoplay');
+      if (srcAttached) {
+        video.preload = 'none';
+      }
+      if (playBtn) playBtn.hidden = false;
+    };
+
+    const ensureSource = () => {
+      if (srcAttached || !srcUrl) return;
+      srcAttached = true;
+      video.src = srcUrl;
+      video.preload = 'auto';
+      video.load();
+    };
+
+    const attemptPlay = () => {
+      if (fallbackActive || !wantsMotion() || !inView) return;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.loop = true;
+      video.playbackRate = 1;
+      if (playBtn) playBtn.hidden = true;
+      if (document.hidden) {
+        needsInitialCheck = true;
+        return;
+      }
+      ensureSource();
+      if (video.error) {
+        swapToFallback();
+        return;
+      }
+      startWatchdog();
+      try {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.catch((err) => {
+            if (!wantsMotion() || document.hidden || !inView) return;
+            if (err && err.name === 'AbortError' && !video.paused) return;
+            swapToFallback();
+          });
+        }
+      } catch {
+        if (wantsMotion() && !document.hidden && inView) {
+          swapToFallback();
+        }
+      }
+    };
+
+    const pauseOutOfView = () => {
+      clearWatchdogs();
+      if (srcAttached && !fallbackActive) {
+        video.pause();
+      }
+    };
+
+    const syncMotion = () => {
+      if (!wantsMotion()) {
+        showStillForReducedMotion();
+        return;
+      }
+      if (playBtn) playBtn.hidden = true;
+      if (inView) {
+        video.setAttribute('autoplay', '');
+        attemptPlay();
+      } else {
+        pauseOutOfView();
+      }
+    };
+
+    video.addEventListener('timeupdate', () => {
+      if (checkTimer !== null || graceTimer !== null) {
+        if (hasVideoMoved()) {
+          clearWatchdogs();
+        }
+      }
+    });
+
+    video.addEventListener('play', () => {
+      if (!wantsMotion()) {
+        showStillForReducedMotion();
+      }
+    });
+
+    video.addEventListener('error', () => {
+      if (wantsMotion() && !document.hidden && inView) {
+        swapToFallback();
+      }
+    });
+
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        userStarted = true;
+        inView = true;
+        attemptPlay();
+      });
+    }
+
+    const setInView = (visible) => {
+      if (inView === visible) return;
+      inView = visible;
+      syncMotion();
+    };
+
+    const onVisibilityOrFocus = () => {
+      if (document.hidden) {
+        clearWatchdogs();
+      } else if (inView && !fallbackActive && wantsMotion() && (video.paused || needsInitialCheck)) {
+        attemptPlay();
+      }
+    };
+
+    const onReducedMotionChange = () => {
+      if (reducedMotion.matches) {
+        userStarted = false;
+      }
+      syncMotion();
+    };
+
+    syncMotion();
+    return { clipFrame, setInView, onVisibilityOrFocus, onReducedMotionChange };
+  }
+
+  for (const frame of frames) {
+    const ctrl = initClip(frame);
+    if (ctrl) controllers.push(ctrl);
+  }
+
+  if ('IntersectionObserver' in window) {
+    const byFrame = new Map(controllers.map((c) => [c.clipFrame, c]));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const ctrl = byFrame.get(entry.target);
+          if (ctrl) ctrl.setInView(entry.isIntersecting);
+        }
+      },
+      { rootMargin: '120px 0px', threshold: 0.01 }
+    );
+    for (const ctrl of controllers) {
+      observer.observe(ctrl.clipFrame);
+    }
+  } else {
+    for (const ctrl of controllers) {
+      ctrl.setInView(true);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    for (const ctrl of controllers) ctrl.onVisibilityOrFocus();
+  });
+  window.addEventListener('pageshow', () => {
+    for (const ctrl of controllers) ctrl.onVisibilityOrFocus();
+  });
+  window.addEventListener('focus', () => {
+    for (const ctrl of controllers) ctrl.onVisibilityOrFocus();
+  });
+
+  if (typeof reducedMotion.addEventListener === 'function') {
+    reducedMotion.addEventListener('change', () => {
+      for (const ctrl of controllers) ctrl.onReducedMotionChange();
+    });
+  }
+})();
+</script>
+</body>
+</html>
