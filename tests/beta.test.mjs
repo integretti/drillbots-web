@@ -215,6 +215,7 @@ describe('beta signup API against Postgres', () => {
 			delete process.env.DATABASE_URL_UNPOOLED;
 		}
 		if (adminPool) {
+			await adminPool.query('DROP TABLE IF EXISTS beta_steam_keys');
 			await adminPool.query('DROP VIEW IF EXISTS beta_top_games');
 			await adminPool.query('DROP TABLE IF EXISTS beta_signup_games');
 			await adminPool.query('DROP TABLE IF EXISTS beta_signups');

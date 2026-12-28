@@ -56,3 +56,6 @@ Unlinked beta sign-up page (`src/pages/beta.astro`) backed by two standalone Ver
 - `POST /api/beta` (`api/beta.js`): validates email (required), optional Windows/Mac flags, and up to ten optional game titles, then writes to Postgres using the `DATABASE_URL` environment variable injected by Vercel Storage (Neon). Tables (`beta_signups`, `beta_signup_games`) and view (`beta_top_games`) are created automatically on first request.
 - `GET /api/games?q=` (`api/games.js`): server-side cached proxy for game title suggestions so the browser never calls external stores directly.
 - Swap the looping clip by changing `HERO_CLIP` at the top of `src/pages/beta.astro` (supports image clips or `.mp4`/`.webm` videos).
+- Private Steam key distribution is local-only (never exposed on `/api/*`):
+  - `npm run beta:import-keys -- /path/outside/repo/keys.txt` (`scripts/import-beta-keys.mjs`) loads keys into `beta_steam_keys` without printing keys.
+  - `npm run beta:send-keys` (`scripts/send-beta-keys.mjs`) defaults to a counts-only dry run; pass `--send` with `RESEND_API_KEY` and `BETA_FROM_EMAIL` to assign one key per sign-up and send via Resend safely across retries.
