@@ -12,6 +12,7 @@ Promotional website for the game Drill Bots (Steam release). Single-page static 
 npm run dev      # Start dev server (localhost:4321)
 npm run build    # Build for production (output: dist/)
 npm run preview  # Preview production build locally
+npm test         # Run API validation and Postgres tests (set TEST_DATABASE_URL for DB tests)
 ```
 
 ## Architecture
@@ -47,3 +48,11 @@ To add a bug:
 To add a new chapter (e.g. Chapter 3):
 1. Add one `{ title: "Chapter 3: <Biome>", bugs: [...] }` object to `CHAPTERS` in `public/guide/bugs/index.html`.
 2. Add its clips in `public/guide/bugs/clips/`.
+
+## Beta sign-up page (/beta)
+
+Unlinked beta sign-up page (`src/pages/beta.astro`) backed by two standalone Vercel Functions in `api/`:
+
+- `POST /api/beta` (`api/beta.js`): validates email (required), optional Windows/Mac flags, and up to ten optional game titles, then writes to Postgres using the `DATABASE_URL` environment variable injected by Vercel Storage (Neon). Tables (`beta_signups`, `beta_signup_games`) and view (`beta_top_games`) are created automatically on first request.
+- `GET /api/games?q=` (`api/games.js`): server-side cached proxy for game title suggestions so the browser never calls external stores directly.
+- Swap the looping clip by changing `HERO_CLIP` at the top of `src/pages/beta.astro` (supports image clips or `.mp4`/`.webm` videos).

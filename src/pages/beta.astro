@@ -1,0 +1,1316 @@
+---
+// Swap this single line when the new beta trailer is ready (supports image clips or .mp4/.webm videos).
+const HERO_CLIP = '/beta/gameplay-clip.webp';
+const isVideoClip = /\.(mp4|webm)$/i.test(HERO_CLIP);
+
+const SITE_ORIGIN = 'https://drillbots.com';
+const PAGE_URL = `${SITE_ORIGIN}/beta`;
+const PAGE_TITLE = 'DrillBots beta sign-up';
+const PREVIEW_DESCRIPTION = "Leave your email and we'll send you the DrillBots beta when it's ready.";
+const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="theme-color" content="#1a9fff" />
+		<title>{PAGE_TITLE}</title>
+		<meta name="description" content={PREVIEW_DESCRIPTION} />
+		<link rel="canonical" href={PAGE_URL} />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="DrillBots" />
+		<meta property="og:url" content={PAGE_URL} />
+		<meta property="og:title" content={PAGE_TITLE} />
+		<meta property="og:description" content={PREVIEW_DESCRIPTION} />
+		<meta property="og:image" content={PREVIEW_IMAGE} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="DrillBots logo over underground robot combat gameplay" />
+
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={PAGE_TITLE} />
+		<meta name="twitter:description" content={PREVIEW_DESCRIPTION} />
+		<meta name="twitter:image" content={PREVIEW_IMAGE} />
+	</head>
+	<body>
+		<main class="page">
+			<div class="layout">
+				<section class="intro" aria-labelledby="page-title">
+					<img
+						src="/DrillBotsLogo.png"
+						alt="DrillBots"
+						class="logo"
+						width="1280"
+						height="720"
+					/>
+					<h1 id="page-title" class="title">{PAGE_TITLE}</h1>
+					<div class="clip-frame">
+						{isVideoClip ? (
+							<video
+								src={HERO_CLIP}
+								class="clip-media"
+								autoplay
+								loop
+								muted
+								playsinline
+								aria-label="DrillBots gameplay clip showing a robot fighting underground bugs"
+							/>
+						) : (
+							<img
+								src={HERO_CLIP}
+								alt="DrillBots gameplay clip showing a robot fighting underground bugs"
+								class="clip-media"
+								width="640"
+								height="360"
+							/>
+						)}
+					</div>
+					<p class="lead">
+						DrillBots is a side-view action game about a drilling robot fighting bugs deep
+						underground, solo or with a friend. Leave your email and we'll send you the beta
+						when it's ready.
+					</p>
+				</section>
+
+				<section class="card" aria-label="Beta sign-up form">
+					<form id="beta-form" class="form" novalidate>
+						<div class="field">
+							<label for="email" class="label">
+								<span>Email <span class="required-mark" aria-hidden="true">*</span></span>
+							</label>
+							<input
+								id="email"
+								name="email"
+								type="email"
+								inputmode="email"
+								autocomplete="email"
+								required
+								maxlength="254"
+								placeholder="you@example.com"
+								class="input"
+							/>
+						</div>
+
+						<fieldset class="field fieldset">
+							<legend class="label">
+								<span>What do you play on?</span>
+								<span class="optional-tag">Optional</span>
+							</legend>
+							<div class="platform-grid">
+								<label class="check-card" for="platform-windows">
+									<input
+										id="platform-windows"
+										name="windows"
+										type="checkbox"
+										class="check-input"
+									/>
+									<span class="check-box" aria-hidden="true">
+										<svg viewBox="0 0 16 16" fill="none" class="check-icon">
+											<path
+												d="M3.5 8.5L6.5 11.5L12.5 4.5"
+												stroke="currentColor"
+												stroke-width="2.2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											/>
+										</svg>
+									</span>
+									<span class="check-label">Windows</span>
+								</label>
+
+								<label class="check-card" for="platform-mac">
+									<input
+										id="platform-mac"
+										name="mac"
+										type="checkbox"
+										class="check-input"
+									/>
+									<span class="check-box" aria-hidden="true">
+										<svg viewBox="0 0 16 16" fill="none" class="check-icon">
+											<path
+												d="M3.5 8.5L6.5 11.5L12.5 4.5"
+												stroke="currentColor"
+												stroke-width="2.2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											/>
+										</svg>
+									</span>
+									<span class="check-label">Mac</span>
+								</label>
+							</div>
+						</fieldset>
+
+						<div id="games-field" class="field games-field">
+							<label for="games-input" class="label">
+								<span>What games do you play?</span>
+								<span class="optional-tag">Optional</span>
+							</label>
+							<div class="combobox-wrap">
+								<div id="chips-box" class="chips-box">
+									<div id="chips-list" class="chips-list"></div>
+									<input
+										id="games-input"
+										type="text"
+										class="games-input"
+										role="combobox"
+										aria-autocomplete="list"
+										aria-expanded="false"
+										aria-controls="games-listbox"
+										aria-describedby="games-hint"
+										autocomplete="off"
+										autocapitalize="words"
+										spellcheck="false"
+										enterkeyhint="done"
+										maxlength="80"
+										placeholder="Type a game title"
+									/>
+								</div>
+								<ul
+									id="games-listbox"
+									class="suggestions"
+									role="listbox"
+									aria-label="Game suggestions"
+									hidden
+								></ul>
+							</div>
+							<p id="games-hint" class="hint">
+								Up to 10 games. Press Enter to add any title.
+							</p>
+							<div id="games-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+						</div>
+
+						<div class="hp-field" aria-hidden="true">
+							<label for="website">Website</label>
+							<input
+								id="website"
+								name="website"
+								type="text"
+								tabindex="-1"
+								autocomplete="off"
+							/>
+						</div>
+
+						<div id="form-error" class="error-box" role="alert" aria-live="assertive" hidden></div>
+
+						<button id="submit-btn" type="submit" class="submit-btn">Sign up</button>
+						<p class="privacy-note">We only use your email to send you the beta.</p>
+					</form>
+
+					<div
+						id="thanks-panel"
+						class="thanks"
+						role="status"
+						aria-live="polite"
+						tabindex="-1"
+						hidden
+					>
+						<div class="thanks-badge" aria-hidden="true">
+							<svg viewBox="0 0 24 24" fill="none" class="thanks-icon">
+								<path
+									d="M5 12.5L9.5 17L19 7.5"
+									stroke="currentColor"
+									stroke-width="2.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</div>
+						<p class="thanks-text">Thanks! We'll email you when the beta is ready.</p>
+					</div>
+				</section>
+			</div>
+		</main>
+
+		<script is:inline>
+			(() => {
+				const MAX_GAMES = 10;
+				const MAX_GAME_LENGTH = 80;
+				const MIN_SEARCH_LENGTH = 2;
+				const SEARCH_DEBOUNCE_MS = 250;
+
+				const ERROR_INVALID_EMAIL = 'Please enter a valid email address.';
+				const ERROR_SAVE_FAILED = 'Could not be saved. Please try again.';
+
+				const form = document.getElementById('beta-form');
+				const emailInput = document.getElementById('email');
+				const windowsInput = document.getElementById('platform-windows');
+				const macInput = document.getElementById('platform-mac');
+				const websiteInput = document.getElementById('website');
+				const errorBox = document.getElementById('form-error');
+				const submitBtn = document.getElementById('submit-btn');
+				const thanksPanel = document.getElementById('thanks-panel');
+
+				const gamesField = document.getElementById('games-field');
+				const chipsBox = document.getElementById('chips-box');
+				const chipsList = document.getElementById('chips-list');
+				const gamesInput = document.getElementById('games-input');
+				const listbox = document.getElementById('games-listbox');
+				const gamesHint = document.getElementById('games-hint');
+				const gamesLive = document.getElementById('games-live');
+
+				if (
+					!form ||
+					!emailInput ||
+					!windowsInput ||
+					!macInput ||
+					!websiteInput ||
+					!errorBox ||
+					!submitBtn ||
+					!thanksPanel ||
+					!gamesField ||
+					!chipsBox ||
+					!chipsList ||
+					!gamesInput ||
+					!listbox ||
+					!gamesHint ||
+					!gamesLive
+				) {
+					return;
+				}
+
+				const selectedGames = [];
+				const searchCache = new Map();
+				let visibleOptions = [];
+				let activeIndex = -1;
+				let isSearching = false;
+				let isSubmitting = false;
+				let debounceTimer = null;
+				let activeController = null;
+
+				function cleanTitle(raw) {
+					return raw.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+				}
+
+				function isValidEmail(raw) {
+					const value = raw.trim().toLowerCase();
+					if (!value || value.length > 254 || /\s/.test(value)) return false;
+					const at = value.indexOf('@');
+					if (at <= 0 || at !== value.lastIndexOf('@')) return false;
+					const local = value.slice(0, at);
+					const domain = value.slice(at + 1);
+					if (local.length > 64 || !domain) return false;
+					if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+					if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(local)) return false;
+					const labels = domain.split('.');
+					if (labels.length < 2) return false;
+					for (const label of labels) {
+						if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label)) return false;
+					}
+					return /^[a-z]{2,}$/i.test(labels[labels.length - 1]);
+				}
+
+				function announce(text) {
+					gamesLive.textContent = '';
+					window.requestAnimationFrame(() => {
+						gamesLive.textContent = text;
+					});
+				}
+
+				function showError(message, focusEmail = false) {
+					errorBox.textContent = message;
+					errorBox.hidden = false;
+					if (focusEmail) {
+						emailInput.setAttribute('aria-invalid', 'true');
+						emailInput.setAttribute('aria-describedby', 'form-error');
+						emailInput.focus();
+					}
+				}
+
+				function clearError() {
+					errorBox.textContent = '';
+					errorBox.hidden = true;
+					emailInput.removeAttribute('aria-invalid');
+					emailInput.removeAttribute('aria-describedby');
+				}
+
+				function hasGame(name) {
+					const target = name.toLowerCase();
+					return selectedGames.some((g) => g.name.toLowerCase() === target);
+				}
+
+				function syncGamesInputState() {
+					const atLimit = selectedGames.length >= MAX_GAMES;
+					gamesInput.readOnly = atLimit;
+					chipsBox.classList.toggle('at-limit', atLimit);
+					if (atLimit) {
+						gamesInput.value = '';
+						gamesInput.placeholder = '10 of 10 added';
+						gamesHint.textContent = '10 of 10 games added. Press Backspace to remove one.';
+						closeDropdown();
+					} else if (selectedGames.length === 0) {
+						gamesInput.placeholder = 'Type a game title';
+						gamesHint.textContent = 'Up to 10 games. Press Enter to add any title.';
+					} else {
+						gamesInput.placeholder = 'Add another game';
+						gamesHint.textContent = `${selectedGames.length} of ${MAX_GAMES} games added. Press Enter to add any title.`;
+					}
+				}
+
+				function renderChips() {
+					chipsList.textContent = '';
+					for (let i = 0; i < selectedGames.length; i += 1) {
+						const game = selectedGames[i];
+						const chip = document.createElement('span');
+						chip.className = 'game-chip';
+
+						const label = document.createElement('span');
+						label.className = 'chip-text';
+						label.textContent = game.name;
+
+						const removeBtn = document.createElement('button');
+						removeBtn.type = 'button';
+						removeBtn.className = 'chip-remove';
+						removeBtn.setAttribute('aria-label', `Remove ${game.name}`);
+						removeBtn.innerHTML =
+							'<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 3L9 9M9 3L3 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+						removeBtn.addEventListener('click', (event) => {
+							event.stopPropagation();
+							removeGameAt(i);
+							gamesInput.focus();
+						});
+
+						chip.appendChild(label);
+						chip.appendChild(removeBtn);
+						chipsList.appendChild(chip);
+					}
+					syncGamesInputState();
+				}
+
+				function addGame(rawName, storeId = null) {
+					if (selectedGames.length >= MAX_GAMES) {
+						announce('Limit of 10 games reached.');
+						return false;
+					}
+					const name = cleanTitle(rawName).slice(0, MAX_GAME_LENGTH);
+					if (!name) return false;
+					if (hasGame(name)) {
+						gamesInput.value = '';
+						closeDropdown();
+						return false;
+					}
+					selectedGames.push({ name, storeId: typeof storeId === 'number' ? storeId : null });
+					gamesInput.value = '';
+					renderChips();
+					closeDropdown();
+					announce(`Added ${name}.`);
+					return true;
+				}
+
+				function removeGameAt(index) {
+					if (index < 0 || index >= selectedGames.length) return;
+					const [removed] = selectedGames.splice(index, 1);
+					renderChips();
+					announce(`Removed ${removed.name}.`);
+				}
+
+				function positionDropdown() {
+					if (listbox.hidden) return;
+					const vv = window.visualViewport;
+					const viewportHeight = vv ? vv.height : window.innerHeight;
+					const viewportTop = vv ? vv.offsetTop : 0;
+					const boxRect = chipsBox.getBoundingClientRect();
+					const boxTopInVisual = boxRect.top - viewportTop;
+					const boxBottomInVisual = boxRect.bottom - viewportTop;
+					const spaceBelow = viewportHeight - boxBottomInVisual - 12;
+					const spaceAbove = boxTopInVisual - 12;
+
+					if (spaceBelow < 140 && spaceAbove > spaceBelow) {
+						listbox.classList.add('open-above');
+						listbox.style.maxHeight = `${Math.max(120, Math.min(260, Math.floor(spaceAbove)))}px`;
+					} else {
+						listbox.classList.remove('open-above');
+						listbox.style.maxHeight = `${Math.max(120, Math.min(260, Math.floor(spaceBelow)))}px`;
+					}
+				}
+
+				function keepGamesFieldVisible() {
+					if (window.innerWidth < 860) {
+						gamesField.scrollIntoView({ behavior: 'smooth', block: 'start' });
+					}
+					window.requestAnimationFrame(positionDropdown);
+				}
+
+				function closeDropdown() {
+					if (debounceTimer) {
+						window.clearTimeout(debounceTimer);
+						debounceTimer = null;
+					}
+					if (activeController) {
+						activeController.abort();
+						activeController = null;
+					}
+					visibleOptions = [];
+					activeIndex = -1;
+					isSearching = false;
+					listbox.hidden = true;
+					listbox.textContent = '';
+					listbox.classList.remove('open-above');
+					gamesInput.setAttribute('aria-expanded', 'false');
+					gamesInput.removeAttribute('aria-activedescendant');
+				}
+
+				function updateActiveOption(nextIndex) {
+					activeIndex = nextIndex;
+					const optionNodes = listbox.querySelectorAll('[role="option"]');
+					optionNodes.forEach((node, idx) => {
+						const isActive = idx === activeIndex;
+						node.setAttribute('aria-selected', isActive ? 'true' : 'false');
+						node.classList.toggle('is-active', isActive);
+						if (isActive) {
+							gamesInput.setAttribute('aria-activedescendant', node.id);
+							node.scrollIntoView({ block: 'nearest' });
+						}
+					});
+					if (activeIndex < 0) {
+						gamesInput.removeAttribute('aria-activedescendant');
+					}
+				}
+
+				function renderDropdown(rawQuery, suggestions) {
+					const query = cleanTitle(rawQuery).slice(0, MAX_GAME_LENGTH);
+					if (!query || selectedGames.length >= MAX_GAMES) {
+						closeDropdown();
+						return;
+					}
+
+					const filtered = [];
+					const seen = new Set(selectedGames.map((g) => g.name.toLowerCase()));
+					for (const item of suggestions) {
+						const name = cleanTitle(item.name);
+						if (!name) continue;
+						const key = name.toLowerCase();
+						if (seen.has(key)) continue;
+						seen.add(key);
+						filtered.push({ name, storeId: item.storeId, custom: false });
+					}
+
+					const queryKey = query.toLowerCase();
+					const exactPresent = seen.has(queryKey);
+					if (!exactPresent) {
+						filtered.push({ name: query, storeId: null, custom: true });
+					}
+
+					if (filtered.length === 0) {
+						closeDropdown();
+						return;
+					}
+
+					visibleOptions = filtered;
+					activeIndex = -1;
+					listbox.textContent = '';
+
+					if (isSearching && filtered.every((opt) => opt.custom)) {
+						const statusRow = document.createElement('li');
+						statusRow.className = 'suggestion-status';
+						statusRow.setAttribute('role', 'presentation');
+						statusRow.textContent = 'Searching...';
+						listbox.appendChild(statusRow);
+					}
+
+					filtered.forEach((opt, idx) => {
+						const li = document.createElement('li');
+						li.id = `games-opt-${idx}`;
+						li.className = opt.custom ? 'suggestion-item suggestion-custom' : 'suggestion-item';
+						li.setAttribute('role', 'option');
+						li.setAttribute('aria-selected', 'false');
+						li.textContent = opt.custom ? `Add "${opt.name}"` : opt.name;
+
+						// Keep input focus on desktop clicks so blur does not close before click fires.
+						li.addEventListener('mousedown', (event) => {
+							event.preventDefault();
+						});
+						li.addEventListener('click', () => {
+							addGame(opt.name, opt.storeId);
+							gamesInput.focus();
+						});
+						listbox.appendChild(li);
+					});
+
+					if (listbox.childElementCount === 0) {
+						closeDropdown();
+						return;
+					}
+
+					listbox.hidden = false;
+					gamesInput.setAttribute('aria-expanded', 'true');
+					positionDropdown();
+				}
+
+				async function fetchSuggestions(query) {
+					const cacheKey = query.toLowerCase();
+					if (cleanTitle(gamesInput.value).toLowerCase() !== cacheKey) {
+						return;
+					}
+					if (searchCache.has(cacheKey)) {
+						isSearching = false;
+						renderDropdown(query, searchCache.get(cacheKey));
+						return;
+					}
+
+					if (activeController) {
+						activeController.abort();
+					}
+					activeController = new AbortController();
+					const controller = activeController;
+					isSearching = true;
+					renderDropdown(query, []);
+
+					try {
+						const response = await fetch(`/api/games?q=${encodeURIComponent(query)}`, {
+							method: 'GET',
+							headers: { Accept: 'application/json' },
+							signal: controller.signal,
+						});
+						if (!response.ok) {
+							throw new Error('search failed');
+						}
+						const data = await response.json();
+						const list = Array.isArray(data && data.games) ? data.games : [];
+						if (!data.degraded) {
+							searchCache.set(cacheKey, list);
+						}
+						if (controller.signal.aborted) return;
+						isSearching = false;
+						if (cleanTitle(gamesInput.value).toLowerCase() === cacheKey) {
+							renderDropdown(gamesInput.value, list);
+						}
+					} catch {
+						if (controller.signal.aborted) return;
+						isSearching = false;
+						if (cleanTitle(gamesInput.value).toLowerCase() === cacheKey) {
+							renderDropdown(gamesInput.value, []);
+						}
+					}
+				}
+
+				chipsBox.addEventListener('click', () => {
+					gamesInput.focus();
+				});
+
+				listbox.addEventListener('mousedown', (event) => {
+					event.preventDefault();
+				});
+
+				gamesInput.addEventListener('focus', () => {
+					keepGamesFieldVisible();
+					const query = cleanTitle(gamesInput.value);
+					if (query.length >= MIN_SEARCH_LENGTH) {
+						const cached = searchCache.get(query.toLowerCase());
+						if (cached) {
+							renderDropdown(query, cached);
+						} else {
+							fetchSuggestions(query);
+						}
+					} else if (query.length > 0) {
+						renderDropdown(query, []);
+					}
+				});
+
+				gamesInput.addEventListener('input', () => {
+					if (selectedGames.length >= MAX_GAMES) {
+						gamesInput.value = '';
+						return;
+					}
+					if (debounceTimer) {
+						window.clearTimeout(debounceTimer);
+						debounceTimer = null;
+					}
+					const query = cleanTitle(gamesInput.value);
+					if (!query) {
+						if (activeController) activeController.abort();
+						closeDropdown();
+						return;
+					}
+					if (query.length < MIN_SEARCH_LENGTH) {
+						if (activeController) activeController.abort();
+						isSearching = false;
+						renderDropdown(query, []);
+						return;
+					}
+
+					const cached = searchCache.get(query.toLowerCase());
+					if (cached) {
+						isSearching = false;
+						renderDropdown(query, cached);
+						return;
+					}
+
+					isSearching = true;
+					renderDropdown(query, []);
+					debounceTimer = window.setTimeout(() => {
+						fetchSuggestions(query);
+					}, SEARCH_DEBOUNCE_MS);
+				});
+
+				gamesInput.addEventListener('keydown', (event) => {
+					if (event.key === 'ArrowDown') {
+						if (visibleOptions.length > 0) {
+							event.preventDefault();
+							const next = activeIndex + 1 >= visibleOptions.length ? 0 : activeIndex + 1;
+							updateActiveOption(next);
+						}
+						return;
+					}
+
+					if (event.key === 'ArrowUp') {
+						if (visibleOptions.length > 0) {
+							event.preventDefault();
+							const next = activeIndex <= 0 ? visibleOptions.length - 1 : activeIndex - 1;
+							updateActiveOption(next);
+						}
+						return;
+					}
+
+					if (event.key === 'Escape') {
+						if (!listbox.hidden) {
+							event.preventDefault();
+							closeDropdown();
+						}
+						return;
+					}
+
+					if (event.key === 'Enter') {
+						if (activeIndex >= 0 && activeIndex < visibleOptions.length) {
+							event.preventDefault();
+							const chosen = visibleOptions[activeIndex];
+							addGame(chosen.name, chosen.storeId);
+							return;
+						}
+						const typed = cleanTitle(gamesInput.value);
+						if (typed) {
+							event.preventDefault();
+							addGame(typed, null);
+						}
+						return;
+					}
+
+					if (event.key === 'Backspace' && gamesInput.value === '' && selectedGames.length > 0) {
+						event.preventDefault();
+						removeGameAt(selectedGames.length - 1);
+					}
+				});
+
+				gamesInput.addEventListener('blur', () => {
+					window.setTimeout(() => {
+						if (!gamesField.contains(document.activeElement)) {
+							closeDropdown();
+						}
+					}, 120);
+				});
+
+				if (window.visualViewport) {
+					window.visualViewport.addEventListener('resize', positionDropdown);
+					window.visualViewport.addEventListener('scroll', positionDropdown);
+				}
+				window.addEventListener('resize', positionDropdown);
+
+				emailInput.addEventListener('input', () => {
+					if (!errorBox.hidden) {
+						clearError();
+					}
+				});
+
+				form.addEventListener('submit', async (event) => {
+					event.preventDefault();
+					if (isSubmitting) return;
+					clearError();
+
+					const email = emailInput.value.trim();
+					if (!isValidEmail(email)) {
+						showError(ERROR_INVALID_EMAIL, true);
+						return;
+					}
+
+					// Commit any game left typed in the input so visitors never lose their last entry.
+					const pendingGame = cleanTitle(gamesInput.value);
+					if (pendingGame && selectedGames.length < MAX_GAMES) {
+						addGame(pendingGame, null);
+					}
+
+					closeDropdown();
+					isSubmitting = true;
+					submitBtn.disabled = true;
+					submitBtn.textContent = 'Signing up...';
+
+					try {
+						const response = await fetch('/api/beta', {
+							method: 'POST',
+							headers: {
+								'Content-Type': 'application/json',
+								Accept: 'application/json',
+							},
+							body: JSON.stringify({
+								email,
+								windows: windowsInput.checked,
+								mac: macInput.checked,
+								games: selectedGames.map((g) => ({
+									name: g.name,
+									storeId: g.storeId,
+								})),
+								website: websiteInput.value,
+							}),
+						});
+
+						let payload = null;
+						try {
+							payload = await response.json();
+						} catch {
+							payload = null;
+						}
+
+						if (response.ok && payload && payload.ok === true) {
+							form.hidden = true;
+							thanksPanel.hidden = false;
+							thanksPanel.focus();
+							return;
+						}
+
+						const message =
+							payload && typeof payload.error === 'string' && payload.error.trim()
+								? payload.error
+								: ERROR_SAVE_FAILED;
+						showError(message, response.status === 400 && message === ERROR_INVALID_EMAIL);
+					} catch {
+						showError(ERROR_SAVE_FAILED);
+					} finally {
+						isSubmitting = false;
+						submitBtn.disabled = false;
+						submitBtn.textContent = 'Sign up';
+					}
+				});
+			})();
+		</script>
+	</body>
+</html>
+
+<style>
+	* {
+		margin: 0;
+		padding: 0;
+		box-sizing: border-box;
+	}
+
+	html,
+	body {
+		min-height: 100%;
+	}
+
+	body {
+		font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+		background:
+			radial-gradient(ellipse 80% 45% at 50% 0%, rgba(26, 159, 255, 0.14), transparent 70%),
+			#0a0a0a;
+		color: #ffffff;
+		line-height: 1.5;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	.page {
+		min-height: 100svh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 1.25rem 1rem 2.5rem;
+	}
+
+	.layout {
+		width: 100%;
+		max-width: 500px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+		align-items: start;
+	}
+
+	.intro {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		gap: 0.9rem;
+	}
+
+	.logo {
+		width: min(56vw, 220px);
+		height: auto;
+		display: block;
+	}
+
+	.title {
+		font-size: clamp(1.55rem, 6vw, 2.05rem);
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+		color: #ffffff;
+	}
+
+	.clip-frame {
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border-radius: 12px;
+		overflow: hidden;
+		background: #12141a;
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+	}
+
+	.clip-media {
+		width: 100%;
+		height: 100%;
+		display: block;
+		object-fit: cover;
+	}
+
+	.lead {
+		font-size: 0.98rem;
+		line-height: 1.55;
+		color: #cfd5df;
+		max-width: 48ch;
+	}
+
+	.card {
+		background: #13161c;
+		border: 1px solid #262c38;
+		border-radius: 14px;
+		padding: 1.25rem;
+		box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+	}
+
+	.form {
+		display: flex;
+		flex-direction: column;
+		gap: 1.15rem;
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+	}
+
+	.games-field {
+		scroll-margin-top: 12px;
+	}
+
+	.fieldset {
+		border: 0;
+		min-width: 0;
+	}
+
+	.label {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: #f3f6fb;
+		width: 100%;
+	}
+
+	.required-mark {
+		color: #5bc0ff;
+		margin-left: 0.15rem;
+	}
+
+	.optional-tag {
+		font-size: 0.78rem;
+		font-weight: 500;
+		color: #9aa3b2;
+	}
+
+	.input {
+		width: 100%;
+		min-height: 48px;
+		padding: 0.7rem 0.9rem;
+		font: inherit;
+		font-size: 1rem;
+		color: #ffffff;
+		background: #0b0d11;
+		border: 1px solid #2f3645;
+		border-radius: 9px;
+		outline: none;
+		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	}
+
+	.input::placeholder,
+	.games-input::placeholder {
+		color: #7e8796;
+	}
+
+	.input:focus,
+	.chips-box:focus-within {
+		border-color: #1a9fff;
+		box-shadow: 0 0 0 3px rgba(26, 159, 255, 0.25);
+	}
+
+	.input[aria-invalid='true'] {
+		border-color: #ef6b5b;
+		box-shadow: 0 0 0 3px rgba(239, 107, 91, 0.22);
+	}
+
+	.platform-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.65rem;
+	}
+
+	.check-card {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		min-height: 48px;
+		padding: 0.65rem 0.85rem;
+		background: #0b0d11;
+		border: 1px solid #2f3645;
+		border-radius: 9px;
+		cursor: pointer;
+		user-select: none;
+		transition: border-color 0.15s ease, background-color 0.15s ease;
+	}
+
+	.check-card:hover {
+		border-color: #465066;
+	}
+
+	.check-input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+	}
+
+	.check-box {
+		width: 22px;
+		height: 22px;
+		flex-shrink: 0;
+		border-radius: 6px;
+		border: 1.5px solid #4d5669;
+		background: #131720;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		color: transparent;
+		transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+	}
+
+	.check-icon {
+		width: 14px;
+		height: 14px;
+	}
+
+	.check-label {
+		font-size: 0.98rem;
+		font-weight: 600;
+		color: #edf1f7;
+	}
+
+	.check-card:has(.check-input:checked) {
+		border-color: #1a9fff;
+		background: rgba(26, 159, 255, 0.12);
+	}
+
+	.check-input:checked + .check-box {
+		background: #1a9fff;
+		border-color: #1a9fff;
+		color: #041322;
+	}
+
+	.check-card:has(.check-input:focus-visible) {
+		border-color: #1a9fff;
+		box-shadow: 0 0 0 3px rgba(26, 159, 255, 0.25);
+	}
+
+	.combobox-wrap {
+		position: relative;
+	}
+
+	.chips-box {
+		min-height: 50px;
+		padding: 0.45rem 0.65rem;
+		background: #0b0d11;
+		border: 1px solid #2f3645;
+		border-radius: 9px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		cursor: text;
+		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	}
+
+	.chips-list {
+		display: contents;
+	}
+
+	.chips-box :global(.game-chip) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		max-width: 100%;
+		padding: 0.22rem 0.3rem 0.22rem 0.65rem;
+		background: rgba(26, 159, 255, 0.17);
+		border: 1px solid rgba(26, 159, 255, 0.48);
+		border-radius: 999px;
+		color: #edf6ff;
+		font-size: 0.88rem;
+		font-weight: 500;
+		line-height: 1.25;
+	}
+
+	.chips-box :global(.chip-text) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		max-width: 210px;
+	}
+
+	.chips-box :global(.chip-remove) {
+		width: 28px;
+		height: 28px;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: #b7dcff;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		flex-shrink: 0;
+		transition: background-color 0.12s ease, color 0.12s ease;
+	}
+
+	.chips-box :global(.chip-remove svg) {
+		width: 12px;
+		height: 12px;
+	}
+
+	.chips-box :global(.chip-remove:hover),
+	.chips-box :global(.chip-remove:focus-visible) {
+		background: rgba(26, 159, 255, 0.32);
+		color: #ffffff;
+		outline: none;
+	}
+
+	.games-input {
+		flex: 1 1 130px;
+		min-width: 100px;
+		min-height: 34px;
+		border: 0;
+		background: transparent;
+		color: #ffffff;
+		font: inherit;
+		font-size: 1rem;
+		outline: none;
+		padding: 0.2rem 0.25rem;
+	}
+
+	.suggestions {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: calc(100% + 6px);
+		z-index: 30;
+		list-style: none;
+		background: #171b24;
+		border: 1px solid #353e50;
+		border-radius: 10px;
+		box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		max-height: 240px;
+		padding: 0.3rem;
+	}
+
+	.suggestions.open-above {
+		top: auto;
+		bottom: calc(100% + 6px);
+	}
+
+	.suggestions :global(.suggestion-item) {
+		min-height: 44px;
+		padding: 0.6rem 0.75rem;
+		border-radius: 7px;
+		color: #f0f4fa;
+		font-size: 0.95rem;
+		line-height: 1.3;
+		display: flex;
+		align-items: center;
+		cursor: pointer;
+	}
+
+	.suggestions :global(.suggestion-item:hover),
+	.suggestions :global(.suggestion-item.is-active) {
+		background: rgba(26, 159, 255, 0.24);
+		color: #ffffff;
+	}
+
+	.suggestions :global(.suggestion-custom) {
+		color: #94d2ff;
+		border-top: 1px solid rgba(255, 255, 255, 0.08);
+		margin-top: 0.2rem;
+		padding-top: 0.65rem;
+	}
+
+	.suggestions :global(.suggestion-custom:first-child) {
+		border-top: 0;
+		margin-top: 0;
+	}
+
+	.suggestions :global(.suggestion-status) {
+		padding: 0.5rem 0.75rem;
+		font-size: 0.85rem;
+		color: #9aa3b2;
+	}
+
+	.hint {
+		font-size: 0.82rem;
+		color: #9aa3b2;
+	}
+
+	.hp-field {
+		position: absolute;
+		left: -9999px;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+
+	.error-box {
+		padding: 0.75rem 0.9rem;
+		border-radius: 9px;
+		background: rgba(235, 90, 70, 0.14);
+		border: 1px solid rgba(235, 90, 70, 0.48);
+		color: #ffb0a6;
+		font-size: 0.92rem;
+		font-weight: 500;
+	}
+
+	.submit-btn {
+		width: 100%;
+		min-height: 50px;
+		padding: 0.85rem 1.4rem;
+		border: 0;
+		border-radius: 9px;
+		background: linear-gradient(135deg, #1a9fff 0%, #0066cc 100%);
+		color: #ffffff;
+		font: inherit;
+		font-size: 1.06rem;
+		font-weight: 700;
+		cursor: pointer;
+		box-shadow: 0 4px 16px rgba(26, 159, 255, 0.3);
+		transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+	}
+
+	.submit-btn:hover:not(:disabled) {
+		box-shadow: 0 6px 22px rgba(26, 159, 255, 0.44);
+	}
+
+	.submit-btn:active:not(:disabled) {
+		transform: translateY(1px);
+	}
+
+	.submit-btn:focus-visible {
+		outline: 2px solid #ffffff;
+		outline-offset: 2px;
+	}
+
+	.submit-btn:disabled {
+		opacity: 0.7;
+		cursor: wait;
+	}
+
+	.privacy-note {
+		text-align: center;
+		font-size: 0.84rem;
+		color: #9aa3b2;
+	}
+
+	.thanks {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		gap: 1rem;
+		padding: 2rem 0.75rem;
+		outline: none;
+	}
+
+	.thanks-badge {
+		width: 56px;
+		height: 56px;
+		border-radius: 999px;
+		background: rgba(26, 159, 255, 0.16);
+		border: 1px solid rgba(26, 159, 255, 0.55);
+		color: #5bc0ff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.thanks-icon {
+		width: 28px;
+		height: 28px;
+	}
+
+	.thanks-text {
+		font-size: 1.15rem;
+		font-weight: 600;
+		color: #ffffff;
+		max-width: 30ch;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	@media (min-width: 860px) {
+		.page {
+			padding: 2.5rem 2rem;
+		}
+
+		.layout {
+			max-width: 980px;
+			grid-template-columns: minmax(0, 1.1fr) minmax(360px, 430px);
+			gap: 2.5rem;
+			align-items: center;
+		}
+
+		.intro {
+			align-items: flex-start;
+			text-align: left;
+			gap: 1.1rem;
+		}
+
+		.logo {
+			width: 260px;
+			margin-left: -62px;
+		}
+
+		.card {
+			padding: 1.6rem;
+		}
+	}
+</style>
