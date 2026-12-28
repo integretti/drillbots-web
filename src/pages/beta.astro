@@ -1,6 +1,9 @@
 ---
-// Swap this single line when the new beta trailer is ready (supports image clips or .mp4/.webm videos).
-const HERO_CLIP = '/beta/gameplay-clip.webp';
+// Swap these lines when the beta clip changes (supports image clips or .mp4/.webm videos).
+const HERO_CLIP = '/beta/gameplay.mp4';
+const HERO_POSTER = '/beta/gameplay.jpg';
+const HERO_ALT =
+	'DrillBots gameplay clip showing a drilling robot smashing through rock and fighting bugs underground';
 const isVideoClip = /\.(mp4|webm)$/i.test(HERO_CLIP);
 
 const SITE_ORIGIN = 'https://drillbots.com';
@@ -31,7 +34,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		<meta property="og:image" content={PREVIEW_IMAGE} />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content="DrillBots logo over underground robot combat gameplay" />
+		<meta property="og:image:alt" content="DrillBots logo over a drilling robot fighting underground bugs" />
 
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={PAGE_TITLE} />
@@ -53,21 +56,23 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 					<div class="clip-frame">
 						{isVideoClip ? (
 							<video
+								id="hero-clip"
 								src={HERO_CLIP}
+								poster={HERO_POSTER}
 								class="clip-media"
-								autoplay
 								loop
 								muted
 								playsinline
-								aria-label="DrillBots gameplay clip showing a robot fighting underground bugs"
+								preload="metadata"
+								aria-label={HERO_ALT}
 							/>
 						) : (
 							<img
 								src={HERO_CLIP}
-								alt="DrillBots gameplay clip showing a robot fighting underground bugs"
+								alt={HERO_ALT}
 								class="clip-media"
-								width="640"
-								height="360"
+								width="1280"
+								height="720"
 							/>
 						)}
 					</div>
@@ -230,6 +235,30 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 
 		<script is:inline>
 			(() => {
+				const heroClip = document.getElementById('hero-clip');
+				if (heroClip instanceof HTMLVideoElement) {
+					const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+					const syncClipMotion = () => {
+						heroClip.muted = true;
+						heroClip.defaultMuted = true;
+						heroClip.playsInline = true;
+						heroClip.loop = true;
+						heroClip.playbackRate = 1;
+						if (reducedMotion.matches) {
+							heroClip.pause();
+							heroClip.removeAttribute('autoplay');
+							heroClip.load();
+						} else {
+							heroClip.setAttribute('autoplay', '');
+							heroClip.play().catch(() => {});
+						}
+					};
+					syncClipMotion();
+					if (typeof reducedMotion.addEventListener === 'function') {
+						reducedMotion.addEventListener('change', syncClipMotion);
+					}
+				}
+
 				const MAX_GAMES = 10;
 				const MAX_GAME_LENGTH = 80;
 				const MIN_SEARCH_LENGTH = 2;
