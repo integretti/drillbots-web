@@ -222,7 +222,7 @@ CHAPTERS.forEach((ch, idx) => {
   btn.setAttribute("aria-controls", "root");
   btn.setAttribute("aria-selected", "false");
   btn.title = ch.title;
-  btn.textContent = ch.tab;
+  btn.textContent = ch.tab + " (" + ch.bugs.length + ")";
   btn.addEventListener("click", () => renderChapter(ch.num, true));
   btn.addEventListener("keydown", (e) => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
