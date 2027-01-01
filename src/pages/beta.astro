@@ -245,27 +245,34 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 					<div
 						id="thanks-panel"
 						class="thanks"
-						role="status"
-						aria-live="polite"
-						aria-atomic="true"
 						aria-labelledby="thanks-heading"
 						aria-describedby="thanks-text"
 						tabindex="-1"
 						hidden
 					>
-						<div class="thanks-badge" aria-hidden="true">
-							<svg viewBox="0 0 24 24" fill="none" class="thanks-icon">
-								<path
-									d="M5 12.5L9.5 17L19 7.5"
-									stroke="currentColor"
-									stroke-width="2.6"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
+						<div class="thanks-status" role="status" aria-live="polite" aria-atomic="true">
+							<div class="thanks-badge" aria-hidden="true">
+								<svg viewBox="0 0 24 24" fill="none" class="thanks-icon">
+									<path
+										d="M5 12.5L9.5 17L19 7.5"
+										stroke="currentColor"
+										stroke-width="2.6"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+								</svg>
+							</div>
+							<h2 id="thanks-heading" class="thanks-title">Thank you!</h2>
+							<p id="thanks-text" class="thanks-text">We'll send you the beta when it's ready.</p>
 						</div>
-						<h2 id="thanks-heading" class="thanks-title">Thank you!</h2>
-						<p id="thanks-text" class="thanks-text">We'll send you the beta when it's ready.</p>
+						<a
+							href="https://discord.gg/PJ98tzEk3Y"
+							target="_blank"
+							rel="noopener"
+							class="thanks-link"
+						>
+							Follow updates on Discord
+						</a>
 					</div>
 				</section>
 			</div>
@@ -1811,9 +1818,16 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		align-items: center;
 		justify-content: center;
 		text-align: center;
-		gap: 0.9rem;
+		gap: 1.35rem;
 		padding: 2.25rem 0.75rem;
 		outline: none;
+	}
+
+	.thanks-status {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.9rem;
 	}
 
 	.thanks:focus-visible {
@@ -1864,6 +1878,66 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		max-width: 24ch;
 		text-wrap: balance;
 		text-shadow: 0 2px 0 var(--ink);
+	}
+
+	.thanks-link {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 48px;
+		max-width: 100%;
+		margin-right: 4px;
+		margin-bottom: 4px;
+		padding: 0.72rem 1.25rem 0.72rem 1.35rem;
+		background: #181c24;
+		border: 3px solid var(--ink);
+		border-radius: 0;
+		color: #edf1f7;
+		font-family: var(--font-heavy);
+		font-size: 0.88rem;
+		font-weight: 900;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		line-height: 1.2;
+		text-decoration: none;
+		box-shadow:
+			inset 5px 0 0 var(--slot-outline),
+			inset 0 2px 0 var(--plate-bevel),
+			4px 4px 0 0 var(--plate-depth),
+			4px 4px 0 3px var(--ink);
+		transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, transform 0.1s ease;
+	}
+
+	.thanks-link:hover {
+		background: #202530;
+		color: var(--fill);
+		transform: translate(-1px, -1px);
+		box-shadow:
+			inset 5px 0 0 var(--fill),
+			inset 0 2px 0 #535c6e,
+			5px 5px 0 0 var(--plate-depth),
+			5px 5px 0 3px var(--ink);
+	}
+
+	.thanks-link:active {
+		transform: translate(2px, 2px);
+		box-shadow:
+			inset 5px 0 0 var(--fill),
+			inset 0 2px 0 var(--plate-bevel),
+			2px 2px 0 0 var(--plate-depth),
+			2px 2px 0 3px var(--ink);
+	}
+
+	.thanks-link:focus-visible {
+		background: #202530;
+		color: var(--fill);
+		outline: 3px solid #ffffff;
+		outline-offset: 4px;
+		box-shadow:
+			inset 5px 0 0 var(--fill),
+			inset 0 2px 0 #535c6e,
+			4px 4px 0 0 var(--plate-depth),
+			4px 4px 0 3px var(--ink);
 	}
 
 	.sr-only {
