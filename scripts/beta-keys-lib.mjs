@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { Pool } from 'pg';
 
+import { PLATFORMS_COLUMN_DEF } from '../api/_lib/games-list.js';
+
 const STEAM_KEY_RE = /^[A-Z0-9]{4,7}(?:-[A-Z0-9]{4,7}){2,4}$/;
 const HEADER_WORDS = new Set(['key', 'keys', 'steam_key', 'steamkey', 'code', 'product key', 'product_key']);
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
@@ -110,9 +112,14 @@ export async function ensureKeysSchema(pool) {
 				email TEXT PRIMARY KEY,
 				windows BOOLEAN NOT NULL DEFAULT FALSE,
 				mac BOOLEAN NOT NULL DEFAULT FALSE,
+				platforms ${PLATFORMS_COLUMN_DEF},
 				games TEXT NOT NULL DEFAULT '',
 				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 			)
+		`);
+		await client.query(`
+			ALTER TABLE beta_signups
+			ADD COLUMN IF NOT EXISTS platforms ${PLATFORMS_COLUMN_DEF}
 		`);
 		await client.query(`
 			CREATE TABLE IF NOT EXISTS beta_steam_keys (

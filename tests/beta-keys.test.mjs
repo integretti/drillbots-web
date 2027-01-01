@@ -89,6 +89,7 @@ describe('beta Steam keys database and CLI workflow', () => {
 
 	beforeEach(async () => {
 		if (pool) {
+			await pool.query('DROP SCHEMA IF EXISTS archive CASCADE');
 			await pool.query('DROP TABLE IF EXISTS beta_steam_keys');
 			await pool.query('DROP VIEW IF EXISTS beta_top_games');
 			await pool.query('DROP TABLE IF EXISTS beta_signup_games');

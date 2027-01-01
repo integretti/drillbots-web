@@ -1,11 +1,22 @@
 import { Pool } from 'pg';
 import { attachDatabasePool } from '@vercel/functions';
 
-const SCHEMA_LOCK_KEY = 742918341;
+import {
+	GAMES_SEPARATOR,
+	MAX_GAMES_PER_EMAIL,
+	PLATFORMS_COLUMN_DEF,
+	TOP_GAMES_VIEW_SQL,
+	mergeGamesList,
+	splitGamesText,
+} from './games-list.js';
+
+export const SCHEMA_LOCK_KEY = 742918341;
 const POOL_MAX_CONNECTIONS = 3;
 const CONNECT_TIMEOUT_MS = 5000;
 const IDLE_TIMEOUT_MS = 10000;
 const QUERY_TIMEOUT_MS = 5000;
+
+export { GAMES_SEPARATOR, MAX_GAMES_PER_EMAIL };
 
 let cachedPool = null;
 let cachedConnectionString = null;
@@ -77,32 +88,27 @@ async function createSchemaOnClient(client) {
 				email TEXT PRIMARY KEY,
 				windows BOOLEAN NOT NULL DEFAULT FALSE,
 				mac BOOLEAN NOT NULL DEFAULT FALSE,
+				platforms ${PLATFORMS_COLUMN_DEF},
 				games TEXT NOT NULL DEFAULT '',
 				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 			)
 		`);
+		// Only add the generated platforms column; leave any legacy table and view intact
+		// so old and new code can run side by side until the migration script runs.
 		await client.query(`
-			CREATE TABLE IF NOT EXISTS beta_signup_games (
-				email TEXT NOT NULL REFERENCES beta_signups(email) ON DELETE CASCADE,
-				game_name TEXT NOT NULL,
-				store_id INTEGER,
-				PRIMARY KEY (email, game_name)
-			)
+			ALTER TABLE beta_signups
+			ADD COLUMN IF NOT EXISTS platforms ${PLATFORMS_COLUMN_DEF}
 		`);
-		await client.query(`
-			CREATE INDEX IF NOT EXISTS idx_beta_signup_games_name
-			ON beta_signup_games (LOWER(game_name))
+		const viewCheck = await client.query(`
+			SELECT 1
+			FROM pg_class c
+			JOIN pg_namespace n ON n.oid = c.relnamespace
+			WHERE n.nspname = current_schema()
+				AND c.relname = 'beta_top_games'
 		`);
-		await client.query(`
-			CREATE OR REPLACE VIEW beta_top_games AS
-			SELECT
-				MODE() WITHIN GROUP (ORDER BY game_name) AS game_name,
-				MAX(store_id) AS store_id,
-				COUNT(*)::INTEGER AS signups
-			FROM beta_signup_games
-			GROUP BY LOWER(game_name)
-			ORDER BY signups DESC, game_name ASC
-		`);
+		if (viewCheck.rowCount === 0) {
+			await client.query(TOP_GAMES_VIEW_SQL);
+		}
 		await client.query('COMMIT');
 	} catch (err) {
 		await client.query('ROLLBACK').catch(() => {});
@@ -144,37 +150,62 @@ export async function saveBetaSignup({ email, windows, mac, games }) {
 	const pool = getPool();
 	await ensureSchema(pool);
 
-	const gamesSummary = games.map((g) => g.name).join(', ');
+	const normalizedEmail = email.trim().toLowerCase();
+	const incomingNames = mergeGamesList(
+		[],
+		games.map((g) => (typeof g === 'string' ? g : g.name)),
+		MAX_GAMES_PER_EMAIL
+	);
+	const initialGamesText = incomingNames.join(GAMES_SEPARATOR);
+
 	const client = await pool.connect();
 	try {
 		await client.query('BEGIN');
-		await client.query(
+
+		// Insert atomically if new; if a row already exists or another transaction inserts
+		// concurrently, fall through to a row-locked read-merge-update so nothing is lost.
+		const inserted = await client.query(
 			`
 			INSERT INTO beta_signups (email, windows, mac, games)
 			VALUES ($1, $2, $3, $4)
-			ON CONFLICT (email) DO UPDATE
-			SET windows = EXCLUDED.windows,
-				mac = EXCLUDED.mac,
-				games = EXCLUDED.games
+			ON CONFLICT (email) DO NOTHING
+			RETURNING email
 			`,
-			[email, windows, mac, gamesSummary]
+			[normalizedEmail, windows, mac, initialGamesText]
 		);
 
-		await client.query('DELETE FROM beta_signup_games WHERE email = $1', [email]);
-
-		if (games.length > 0) {
-			const placeholders = [];
-			const values = [];
-			let idx = 1;
-			for (const game of games) {
-				placeholders.push(`($${idx}, $${idx + 1}, $${idx + 2})`);
-				values.push(email, game.name, game.storeId);
-				idx += 3;
-			}
-			await client.query(
-				`INSERT INTO beta_signup_games (email, game_name, store_id) VALUES ${placeholders.join(', ')}`,
-				values
+		if (inserted.rowCount === 0) {
+			const existingRes = await client.query(
+				`
+				SELECT windows, mac, games
+				FROM beta_signups
+				WHERE email = $1
+				FOR UPDATE
+				`,
+				[normalizedEmail]
 			);
+
+			if (existingRes.rowCount > 0) {
+				const existing = existingRes.rows[0];
+				const nextWindows = Boolean(existing.windows) || windows;
+				const nextMac = Boolean(existing.mac) || mac;
+				const mergedGames = mergeGamesList(
+					splitGamesText(existing.games),
+					incomingNames,
+					MAX_GAMES_PER_EMAIL
+				).join(GAMES_SEPARATOR);
+
+				await client.query(
+					`
+					UPDATE beta_signups
+					SET windows = $2,
+						mac = $3,
+						games = $4
+					WHERE email = $1
+					`,
+					[normalizedEmail, nextWindows, nextMac, mergedGames]
+				);
+			}
 		}
 
 		await client.query('COMMIT');

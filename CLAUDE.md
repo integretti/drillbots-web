@@ -53,9 +53,11 @@ To add a new chapter (e.g. Chapter 3):
 
 Unlinked beta sign-up page (`src/pages/beta.astro`) backed by two standalone Vercel Functions in `api/`:
 
-- `POST /api/beta` (`api/beta.js`): validates email (required), optional Windows/Mac flags, and up to ten optional game titles, then writes to Postgres using the `DATABASE_URL` environment variable injected by Vercel Storage (Neon). Tables (`beta_signups`, `beta_signup_games`) and view (`beta_top_games`) are created automatically on first request.
+- `POST /api/beta` (`api/beta.js`): validates email (required), optional Windows/Mac flags, and up to ten optional game titles, then writes to Postgres using the `DATABASE_URL` environment variable injected by Vercel Storage (Neon). Writes only to `beta_signups` (one row per email, with generated `platforms` text from `windows`/`mac` and `; `-separated `games`), appending newly chosen platforms and unique games on repeat sign-ups up to a per-email cap while preserving `created_at`. On a fresh database it also creates the `beta_top_games` view (`game_name`, `signups`) counting from `beta_signups.games`; on an existing database it only adds the `platforms` column and leaves any legacy table/view untouched for zero-downtime deploys.
 - `GET /api/games?q=` (`api/games.js`): server-side cached proxy for game title suggestions so the browser never calls external stores directly.
 - Swap the looping clip by changing `HERO_CLIP` and `HERO_POSTER` at the top of `src/pages/beta.astro` (supports image clips or `.mp4`/`.webm` videos).
+- One-time migration from legacy `beta_signup_games`:
+  - `DATABASE_URL=... node scripts/migrate-beta-games.mjs` (or `npm run beta:migrate-games`) defaults to a counts-only dry run; pass `--apply` after deploying to rebuild `beta_signups.games` in `; ` format from `beta_signup_games` plus newer entries, move `beta_signup_games` to schema `archive`, and replace `beta_top_games` in one transaction. Safe to run twice.
 - Private Steam key distribution is local-only (never exposed on `/api/*`):
   - `npm run beta:import-keys -- /path/outside/repo/keys.txt` (`scripts/import-beta-keys.mjs`) loads keys into `beta_steam_keys` without printing keys.
   - `npm run beta:send-keys` (`scripts/send-beta-keys.mjs`) defaults to a counts-only dry run; pass `--send` with `RESEND_API_KEY` and `BETA_FROM_EMAIL` to assign one key per sign-up and send via Resend safely across retries.

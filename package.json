@@ -9,7 +9,8 @@
     "astro": "astro",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "beta:import-keys": "node scripts/import-beta-keys.mjs",
-    "beta:send-keys": "node scripts/send-beta-keys.mjs"
+    "beta:send-keys": "node scripts/send-beta-keys.mjs",
+    "beta:migrate-games": "node scripts/migrate-beta-games.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^3.13.0",

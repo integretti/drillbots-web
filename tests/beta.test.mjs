@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 
 import { GET as betaGet, POST as betaPost } from '../api/beta.js';
 import { POST as gamesPost } from '../api/games.js';
 import { resetBetaRateLimiter } from '../api/_lib/beta-handler.js';
-import { closeDbPool } from '../api/_lib/db.js';
+import { MAX_GAMES_PER_EMAIL, closeDbPool } from '../api/_lib/db.js';
 import {
 	filterStoreSearchItems,
 	handleGamesSearch,
@@ -20,6 +23,8 @@ import {
 	normalizeEmail,
 	validateSignupPayload,
 } from '../api/_lib/validate.js';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function makeBetaRequest(body, headers = {}) {
 	const raw = typeof body === 'string' ? body : JSON.stringify(body);
@@ -215,6 +220,7 @@ describe('beta signup API against Postgres', () => {
 			delete process.env.DATABASE_URL_UNPOOLED;
 		}
 		if (adminPool) {
+			await adminPool.query('DROP SCHEMA IF EXISTS archive CASCADE');
 			await adminPool.query('DROP TABLE IF EXISTS beta_steam_keys');
 			await adminPool.query('DROP VIEW IF EXISTS beta_top_games');
 			await adminPool.query('DROP TABLE IF EXISTS beta_signup_games');
@@ -311,7 +317,7 @@ describe('beta signup API against Postgres', () => {
 		assert.equal(logs.some((line) => line.includes('unreachable-test')), false);
 	});
 
-	it('handles good sign-up, both platforms, duplicate update, wrong email, trap, and top games', async (t) => {
+	it('handles good sign-up, generated platforms, repeat append with case/spaces, commas in titles, and top games view', async (t) => {
 		if (!adminPool) {
 			t.skip('TEST_DATABASE_URL not set');
 			return;
@@ -324,16 +330,16 @@ describe('beta signup API against Postgres', () => {
 		assert.equal(r1.status, 200);
 		assert.deepEqual(await r1.json(), { ok: true });
 
-		// Both choices plus mix of store-backed and free-text games
+		// Single platform plus titles including one with a comma
 		const r2 = await betaPost(
 			makeBetaRequest({
 				email: 'both@example.com',
 				windows: true,
-				mac: true,
+				mac: false,
 				games: [
 					{ name: 'Iron Sprocket', storeId: 4201 },
+					{ name: 'Sky, Earth', storeId: null },
 					{ name: 'Tunnel Hopper', storeId: 4202 },
-					{ name: 'Pocket Adventure', storeId: null },
 				],
 			})
 		);
@@ -341,20 +347,26 @@ describe('beta signup API against Postgres', () => {
 		assert.deepEqual(await r2.json(), { ok: true });
 
 		const initialRows = await adminPool.query(
-			'SELECT email, windows, mac, games, created_at FROM beta_signups ORDER BY email'
+			'SELECT email, windows, mac, platforms, games, created_at FROM beta_signups ORDER BY email'
 		);
 		assert.equal(initialRows.rows.length, 2);
 		assert.equal(initialRows.rows[0].email, 'both@example.com');
 		assert.equal(initialRows.rows[0].windows, true);
-		assert.equal(initialRows.rows[0].mac, true);
-		assert.equal(initialRows.rows[0].games, 'Iron Sprocket, Tunnel Hopper, Pocket Adventure');
+		assert.equal(initialRows.rows[0].mac, false);
+		assert.equal(initialRows.rows[0].platforms, 'Windows');
+		assert.equal(initialRows.rows[0].games, 'Iron Sprocket; Sky, Earth; Tunnel Hopper');
 		assert.equal(initialRows.rows[1].email, 'solo@example.com');
 		assert.equal(initialRows.rows[1].windows, false);
 		assert.equal(initialRows.rows[1].mac, false);
+		assert.equal(initialRows.rows[1].platforms, '');
 		assert.equal(initialRows.rows[1].games, '');
 		const originalCreatedAt = initialRows.rows[1].created_at.toISOString();
 
-		// Twice the same email updates choices and games, preserves created_at, returns same thank-you
+		// Site must not create beta_signup_games anymore
+		const legacyCheck = await adminPool.query(`SELECT to_regclass('public.beta_signup_games') AS rel`);
+		assert.equal(legacyCheck.rows[0].rel, null);
+
+		// Repeat sign-up with uppercase and surrounding spaces adds Windows and games
 		const r3 = await betaPost(
 			makeBetaRequest({
 				email: '  SOLO@example.com ',
@@ -369,14 +381,41 @@ describe('beta signup API against Postgres', () => {
 		assert.equal(r3.status, 200);
 		assert.deepEqual(await r3.json(), { ok: true });
 
+		// Third sign-up adds Mac without losing Windows, skips duplicate ignoring case, and appends new game
+		const r4 = await betaPost(
+			makeBetaRequest({
+				email: 'Solo@EXAMPLE.com',
+				windows: false,
+				mac: true,
+				games: [
+					{ name: 'MOSSY PEAKS', storeId: null },
+					{ name: 'Cobalt Core', storeId: null },
+				],
+			})
+		);
+		assert.equal(r4.status, 200);
+		assert.deepEqual(await r4.json(), { ok: true });
+
+		// Fourth sign-up with neither platform keeps previously chosen platforms
+		const r5 = await betaPost(
+			makeBetaRequest({
+				email: 'solo@example.com',
+				windows: false,
+				mac: false,
+				games: [],
+			})
+		);
+		assert.equal(r5.status, 200);
+
 		const updatedSolo = await adminPool.query(
-			'SELECT email, windows, mac, games, created_at FROM beta_signups WHERE email = $1',
+			'SELECT email, windows, mac, platforms, games, created_at FROM beta_signups WHERE email = $1',
 			['solo@example.com']
 		);
 		assert.equal(updatedSolo.rows.length, 1);
 		assert.equal(updatedSolo.rows[0].windows, true);
-		assert.equal(updatedSolo.rows[0].mac, false);
-		assert.equal(updatedSolo.rows[0].games, 'iron sprocket, Mossy Peaks');
+		assert.equal(updatedSolo.rows[0].mac, true);
+		assert.equal(updatedSolo.rows[0].platforms, 'Windows, Mac');
+		assert.equal(updatedSolo.rows[0].games, 'iron sprocket; Mossy Peaks; Cobalt Core');
 		assert.equal(updatedSolo.rows[0].created_at.toISOString(), originalCreatedAt);
 
 		// Wrong email rejected
@@ -401,16 +440,400 @@ describe('beta signup API against Postgres', () => {
 			['both@example.com', 'solo@example.com']
 		);
 
-		// Verify beta_signup_games and beta_top_games view
-		const gameRows = await adminPool.query(
-			'SELECT email, game_name, store_id FROM beta_signup_games ORDER BY email, game_name'
-		);
-		assert.equal(gameRows.rows.length, 5);
-
-		const topRows = await adminPool.query('SELECT game_name, store_id, signups FROM beta_top_games');
+		// Verify beta_top_games counts from beta_signups.games without splitting commas
+		const topRows = await adminPool.query('SELECT * FROM beta_top_games');
+		assert.deepEqual(Object.keys(topRows.rows[0]), ['game_name', 'signups']);
 		assert.equal(topRows.rows[0].signups, 2);
 		assert.equal(topRows.rows[0].game_name.toLowerCase(), 'iron sprocket');
-		assert.equal(topRows.rows[0].store_id, 4201);
+		const commaTitle = topRows.rows.find((r) => r.game_name === 'Sky, Earth');
+		assert.ok(commaTitle, 'Title containing a comma must stay intact in beta_top_games');
+		assert.equal(commaTitle.signups, 1);
+	});
+
+	it('caps total stored games per email across repeat sign-ups while keeping platforms', async (t) => {
+		if (!adminPool) {
+			t.skip('TEST_DATABASE_URL not set');
+			return;
+		}
+
+		for (let batch = 0; batch < 4; batch += 1) {
+			const games = Array.from({ length: 10 }, (_, idx) => ({
+				name: `Cap Title ${batch * 10 + idx + 1}`,
+				storeId: null,
+			}));
+			const res = await betaPost(
+				makeBetaRequest({
+					email: 'capped@example.com',
+					windows: batch === 0,
+					mac: batch === 3,
+					games,
+				})
+			);
+			assert.equal(res.status, 200);
+		}
+
+		const row = await adminPool.query(
+			'SELECT windows, mac, platforms, games FROM beta_signups WHERE email = $1',
+			['capped@example.com']
+		);
+		assert.equal(row.rows.length, 1);
+		assert.equal(row.rows[0].platforms, 'Windows, Mac');
+		const storedGames = row.rows[0].games.split('; ');
+		assert.equal(storedGames.length, MAX_GAMES_PER_EMAIL);
+		assert.equal(storedGames[0], 'Cap Title 1');
+		assert.equal(storedGames[MAX_GAMES_PER_EMAIL - 1], `Cap Title ${MAX_GAMES_PER_EMAIL}`);
+	});
+
+	it('merges simultaneous sign-ups for the same email without losing platforms or games', async (t) => {
+		if (!adminPool) {
+			t.skip('TEST_DATABASE_URL not set');
+			return;
+		}
+
+		// Two simultaneous requests for a brand-new email
+		const [a, b] = await Promise.all([
+			betaPost(
+				makeBetaRequest({
+					email: 'Race@Example.com',
+					windows: true,
+					mac: false,
+					games: [{ name: 'Alpha Craft' }, { name: 'Shared Pick' }],
+				})
+			),
+			betaPost(
+				makeBetaRequest({
+					email: '  race@example.com ',
+					windows: false,
+					mac: true,
+					games: [{ name: 'shared pick' }, { name: 'Beta Drift' }],
+				})
+			),
+		]);
+		assert.equal(a.status, 200);
+		assert.equal(b.status, 200);
+
+		const createdRow = await adminPool.query(
+			'SELECT windows, mac, platforms, games, created_at FROM beta_signups WHERE email = $1',
+			['race@example.com']
+		);
+		assert.equal(createdRow.rows.length, 1);
+		assert.equal(createdRow.rows[0].windows, true);
+		assert.equal(createdRow.rows[0].mac, true);
+		assert.equal(createdRow.rows[0].platforms, 'Windows, Mac');
+		const initialGames = createdRow.rows[0].games.split('; ').map((g) => g.toLowerCase());
+		assert.equal(initialGames.length, 3);
+		assert.ok(initialGames.includes('alpha craft'));
+		assert.ok(initialGames.includes('shared pick'));
+		assert.ok(initialGames.includes('beta drift'));
+		const firstCreatedAt = createdRow.rows[0].created_at.toISOString();
+
+		// Four simultaneous updates on the existing row
+		const updateResults = await Promise.all([
+			betaPost(makeBetaRequest({ email: 'race@example.com', games: [{ name: 'Gamma Spire' }] })),
+			betaPost(makeBetaRequest({ email: 'RACE@EXAMPLE.COM', games: [{ name: 'Delta Forge' }] })),
+			betaPost(makeBetaRequest({ email: 'race@example.com', games: [{ name: 'Epsilon Deep' }] })),
+			betaPost(makeBetaRequest({ email: 'race@example.com', games: [{ name: 'Zeta Vault' }] })),
+		]);
+		for (const res of updateResults) {
+			assert.equal(res.status, 200);
+		}
+
+		const finalRow = await adminPool.query(
+			'SELECT platforms, games, created_at FROM beta_signups WHERE email = $1',
+			['race@example.com']
+		);
+		assert.equal(finalRow.rows[0].platforms, 'Windows, Mac');
+		assert.equal(finalRow.rows[0].created_at.toISOString(), firstCreatedAt);
+		const finalGames = finalRow.rows[0].games.split('; ').map((g) => g.toLowerCase());
+		assert.equal(finalGames.length, 7);
+		for (const expected of [
+			'alpha craft',
+			'shared pick',
+			'beta drift',
+			'gamma spire',
+			'delta forge',
+			'epsilon deep',
+			'zeta vault',
+		]) {
+			assert.ok(finalGames.includes(expected), `missing ${expected} after concurrent updates`);
+		}
+	});
+
+	it('supports rolling deploys with old schema/code and runs migration dry-run and idempotent apply', async (t) => {
+		if (!adminPool) {
+			t.skip('TEST_DATABASE_URL not set');
+			return;
+		}
+
+		// Seed the legacy schema (no platforms column, beta_signup_games table, old three-column view)
+		await adminPool.query(`
+			CREATE TABLE beta_signups (
+				email TEXT PRIMARY KEY,
+				windows BOOLEAN NOT NULL DEFAULT FALSE,
+				mac BOOLEAN NOT NULL DEFAULT FALSE,
+				games TEXT NOT NULL DEFAULT '',
+				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+			)
+		`);
+		await adminPool.query(`
+			CREATE TABLE beta_signup_games (
+				email TEXT NOT NULL REFERENCES beta_signups(email) ON DELETE CASCADE,
+				game_name TEXT NOT NULL,
+				store_id INTEGER,
+				PRIMARY KEY (email, game_name)
+			)
+		`);
+		await adminPool.query(`
+			CREATE VIEW beta_top_games AS
+			SELECT
+				MODE() WITHIN GROUP (ORDER BY game_name) AS game_name,
+				MAX(store_id) AS store_id,
+				COUNT(*)::INTEGER AS signups
+			FROM beta_signup_games
+			GROUP BY LOWER(game_name)
+			ORDER BY signups DESC, game_name ASC
+		`);
+
+		// Seed old comma-format rows including a title containing a comma
+		await adminPool.query(`
+			INSERT INTO beta_signups (email, windows, mac, games) VALUES
+				('comma-old@example.com', TRUE, FALSE, 'Sky, Earth, Mossy Peaks'),
+				('rolling@example.com', FALSE, TRUE, 'Zebra Run, Iron Sprocket'),
+				('empty-old@example.com', FALSE, FALSE, '')
+		`);
+		await adminPool.query(`
+			INSERT INTO beta_signup_games (email, game_name, store_id) VALUES
+				('comma-old@example.com', 'Sky, Earth', 101),
+				('comma-old@example.com', 'Mossy Peaks', 102),
+				('rolling@example.com', 'Iron Sprocket', 201),
+				('rolling@example.com', 'Zebra Run', 202)
+		`);
+
+		// New code runs before migration: adds platforms column only, leaves legacy table and view intact
+		const rollingRes = await betaPost(
+			makeBetaRequest({
+				email: 'ROLLING@example.com',
+				windows: true,
+				mac: false,
+				games: [{ name: 'iron sprocket' }, { name: 'Tunnel Hopper' }],
+			})
+		);
+		assert.equal(rollingRes.status, 200);
+
+		const freshRes = await betaPost(
+			makeBetaRequest({
+				email: 'fresh@example.com',
+				windows: true,
+				mac: true,
+				games: [{ name: 'Caverns, Crystals' }],
+			})
+		);
+		assert.equal(freshRes.status, 200);
+
+		// Verify generated platforms column filled old rows and legacy table/view remain untouched
+		const preMigrationRows = await adminPool.query(
+			'SELECT email, platforms FROM beta_signups ORDER BY email'
+		);
+		assert.deepEqual(preMigrationRows.rows, [
+			{ email: 'comma-old@example.com', platforms: 'Windows' },
+			{ email: 'empty-old@example.com', platforms: '' },
+			{ email: 'fresh@example.com', platforms: 'Windows, Mac' },
+			{ email: 'rolling@example.com', platforms: 'Windows, Mac' },
+		]);
+		const legacyStillThere = await adminPool.query(`SELECT COUNT(*)::INTEGER AS c FROM beta_signup_games`);
+		assert.equal(legacyStillThere.rows[0].c, 4);
+		const oldViewStillHasStoreId = await adminPool.query(
+			'SELECT game_name, store_id, signups FROM beta_top_games ORDER BY game_name'
+		);
+		assert.equal(oldViewStillHasStoreId.rows.length, 4);
+
+		// Simulate old code writing after the new platforms column already exists
+		await adminPool.query(
+			`
+			INSERT INTO beta_signups (email, windows, mac, games)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (email) DO UPDATE
+			SET windows = EXCLUDED.windows,
+				mac = EXCLUDED.mac,
+				games = EXCLUDED.games
+			`,
+			['oldcode@example.com', true, true, 'Iron Sprocket, Mossy Peaks']
+		);
+		await adminPool.query('DELETE FROM beta_signup_games WHERE email = $1', ['oldcode@example.com']);
+		await adminPool.query(
+			`INSERT INTO beta_signup_games (email, game_name, store_id) VALUES ($1, $2, $3), ($1, $4, $5)`,
+			['oldcode@example.com', 'Iron Sprocket', 201, 'Mossy Peaks', 102]
+		);
+
+		const oldCodePlatform = await adminPool.query(
+			'SELECT platforms FROM beta_signups WHERE email = $1',
+			['oldcode@example.com']
+		);
+		assert.equal(oldCodePlatform.rows[0].platforms, 'Windows, Mac');
+
+		const migrateScript = path.join(REPO_ROOT, 'scripts/migrate-beta-games.mjs');
+		const allEmails = [
+			'comma-old@example.com',
+			'rolling@example.com',
+			'empty-old@example.com',
+			'fresh@example.com',
+			'oldcode@example.com',
+		];
+
+		// Dry run prints counts only, never emails, and leaves database unchanged
+		const dryOut = execFileSync('node', [migrateScript], {
+			env: { ...process.env, DATABASE_URL: testDbUrl },
+			encoding: 'utf8',
+			stdio: 'pipe',
+		});
+		assert.match(dryOut, /DRY RUN/);
+		assert.match(dryOut, /Total sign-ups:\s+5/);
+		assert.match(dryOut, /Legacy game rows:\s+6/);
+		assert.match(dryOut, /Sign-up rows to update:\s+3/);
+		assert.match(dryOut, /Archive beta_signup_games:\s+yes/);
+		assert.match(dryOut, /Replace beta_top_games view:\s+yes/);
+		for (const addr of allEmails) {
+			assert.equal(dryOut.includes(addr), false, 'Dry run output must never print emails');
+		}
+		const stillNotArchived = await adminPool.query(`SELECT to_regclass('archive.beta_signup_games') AS rel`);
+		assert.equal(stillNotArchived.rows[0].rel, null);
+
+		// Apply migration once
+		const applyOut = execFileSync('node', [migrateScript, '--apply'], {
+			env: { ...process.env, DATABASE_URL: testDbUrl },
+			encoding: 'utf8',
+			stdio: 'pipe',
+		});
+		assert.match(applyOut, /Beta games migration complete/);
+		assert.match(applyOut, /Sign-up rows updated:\s+3/);
+		assert.match(applyOut, /Archived beta_signup_games:\s+yes/);
+		assert.match(applyOut, /Replaced beta_top_games:\s+yes/);
+		for (const addr of allEmails) {
+			assert.equal(applyOut.includes(addr), false, 'Apply output must never print emails');
+		}
+
+		// Verify rebuilt games, preserved commas, archived legacy rows, and replaced view
+		const migratedRows = await adminPool.query(
+			'SELECT email, platforms, games FROM beta_signups ORDER BY email'
+		);
+		assert.deepEqual(migratedRows.rows, [
+			{
+				email: 'comma-old@example.com',
+				platforms: 'Windows',
+				games: 'Sky, Earth; Mossy Peaks',
+			},
+			{
+				email: 'empty-old@example.com',
+				platforms: '',
+				games: '',
+			},
+			{
+				email: 'fresh@example.com',
+				platforms: 'Windows, Mac',
+				games: 'Caverns, Crystals',
+			},
+			{
+				email: 'oldcode@example.com',
+				platforms: 'Windows, Mac',
+				games: 'Iron Sprocket; Mossy Peaks',
+			},
+			{
+				email: 'rolling@example.com',
+				platforms: 'Windows, Mac',
+				games: 'Zebra Run; Iron Sprocket; Tunnel Hopper',
+			},
+		]);
+
+		const publicLegacy = await adminPool.query(`SELECT to_regclass('public.beta_signup_games') AS rel`);
+		assert.equal(publicLegacy.rows[0].rel, null);
+		const archivedRows = await adminPool.query(
+			'SELECT COUNT(*)::INTEGER AS c FROM archive.beta_signup_games'
+		);
+		assert.equal(archivedRows.rows[0].c, 6);
+
+		const newTopGames = await adminPool.query('SELECT * FROM beta_top_games');
+		assert.deepEqual(Object.keys(newTopGames.rows[0]), ['game_name', 'signups']);
+		assert.deepEqual(newTopGames.rows, [
+			{ game_name: 'Iron Sprocket', signups: 2 },
+			{ game_name: 'Mossy Peaks', signups: 2 },
+			{ game_name: 'Caverns, Crystals', signups: 1 },
+			{ game_name: 'Sky, Earth', signups: 1 },
+			{ game_name: 'Tunnel Hopper', signups: 1 },
+			{ game_name: 'Zebra Run', signups: 1 },
+		]);
+
+		// Running migration a second time is a safe no-op
+		const secondApplyOut = execFileSync('node', [migrateScript, '--apply'], {
+			env: { ...process.env, DATABASE_URL: testDbUrl },
+			encoding: 'utf8',
+			stdio: 'pipe',
+		});
+		assert.match(secondApplyOut, /Sign-up rows updated:\s+0/);
+		assert.match(secondApplyOut, /Archived beta_signup_games:\s+no \(already archived\)/);
+		assert.match(secondApplyOut, /Replaced beta_top_games:\s+no/);
+		for (const addr of allEmails) {
+			assert.equal(secondApplyOut.includes(addr), false);
+		}
+		const archivedAfterSecond = await adminPool.query(
+			'SELECT COUNT(*)::INTEGER AS c FROM archive.beta_signup_games'
+		);
+		assert.equal(archivedAfterSecond.rows[0].c, 6);
+	});
+
+	it('adds platforms column automatically when migration runs directly on legacy schema', async (t) => {
+		if (!adminPool) {
+			t.skip('TEST_DATABASE_URL not set');
+			return;
+		}
+
+		await adminPool.query(`
+			CREATE TABLE beta_signups (
+				email TEXT PRIMARY KEY,
+				windows BOOLEAN NOT NULL DEFAULT FALSE,
+				mac BOOLEAN NOT NULL DEFAULT FALSE,
+				games TEXT NOT NULL DEFAULT '',
+				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+			)
+		`);
+		await adminPool.query(`
+			CREATE TABLE beta_signup_games (
+				email TEXT NOT NULL REFERENCES beta_signups(email) ON DELETE CASCADE,
+				game_name TEXT NOT NULL,
+				store_id INTEGER,
+				PRIMARY KEY (email, game_name)
+			)
+		`);
+		await adminPool.query(`
+			INSERT INTO beta_signups (email, windows, mac, games) VALUES
+				('win@example.com', TRUE, FALSE, 'Iron Sprocket, Mossy Peaks'),
+				('mac@example.com', FALSE, TRUE, 'Tunnel Hopper')
+		`);
+		await adminPool.query(`
+			INSERT INTO beta_signup_games (email, game_name, store_id) VALUES
+				('win@example.com', 'Iron Sprocket', 101),
+				('win@example.com', 'Mossy Peaks', 102),
+				('mac@example.com', 'Tunnel Hopper', 103)
+		`);
+
+		const migrateScript = path.join(REPO_ROOT, 'scripts/migrate-beta-games.mjs');
+		const out = execFileSync('node', [migrateScript, '--apply'], {
+			env: { ...process.env, DATABASE_URL: testDbUrl },
+			encoding: 'utf8',
+			stdio: 'pipe',
+		});
+		assert.match(out, /Added platforms column:\s+yes/);
+		assert.match(out, /Sign-up rows updated:\s+1/);
+		assert.match(out, /Archived beta_signup_games:\s+yes/);
+		assert.equal(out.includes('win@example.com'), false);
+		assert.equal(out.includes('mac@example.com'), false);
+
+		const rows = await adminPool.query(
+			'SELECT email, platforms, games FROM beta_signups ORDER BY email'
+		);
+		assert.deepEqual(rows.rows, [
+			{ email: 'mac@example.com', platforms: 'Mac', games: 'Tunnel Hopper' },
+			{ email: 'win@example.com', platforms: 'Windows', games: 'Iron Sprocket; Mossy Peaks' },
+		]);
 	});
 
 	it('enforces per-bucket rate limit without storing personal data', async () => {

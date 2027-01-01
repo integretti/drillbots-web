@@ -46,7 +46,11 @@ export function normalizeEmail(raw) {
 
 export function cleanGameName(raw) {
 	if (typeof raw !== 'string') return '';
-	return raw.replace(CONTROL_CHARS_RE, ' ').replace(/\s+/g, ' ').trim();
+	return raw
+		.replace(CONTROL_CHARS_RE, ' ')
+		.replace(/;\s+/g, ', ')
+		.replace(/\s+/g, ' ')
+		.trim();
 }
 
 function parseStoreId(raw) {
