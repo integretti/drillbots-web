@@ -7,6 +7,33 @@ const HERO_ALT =
 	'A drilling robot leaps into mid-air combos against bugs in underground caverns.';
 const isVideoClip = /\.(mp4|webm)$/i.test(HERO_CLIP);
 
+const GALLERY_CLIPS = [
+	{
+		slug: 'mega-punch',
+		alt: 'A drilling robot charges a giant punch and blasts a group of bugs off a cavern ledge.',
+	},
+	{
+		slug: 'drill-execution',
+		alt: 'A drilling robot bursts through rock to grab a bug and slam it down.',
+	},
+	{
+		slug: 'frozen-bug-shatter',
+		alt: 'A drilling robot shatters frozen bugs into ice shards on an icy ledge.',
+	},
+	{
+		slug: 'squid-boss',
+		alt: 'A drilling robot leaps and punches a giant green squid boss in a cavern.',
+	},
+	{
+		slug: 'wall-breach',
+		alt: 'A drilling robot smashes through a rock wall straight into a group of bugs.',
+	},
+	{
+		slug: 'bug-burst',
+		alt: 'A drilling robot punches a group of bugs until they burst on a cavern ledge.',
+	},
+];
+
 const SITE_ORIGIN = 'https://drillbots.com';
 const PAGE_URL = `${SITE_ORIGIN}/beta`;
 const PAGE_TITLE = 'DrillBots beta sign-up';
@@ -68,6 +95,10 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 						height="720"
 					/>
 					<h1 id="page-title" class="title">{PAGE_TITLE}</h1>
+					<div class="blurb">
+						<p class="blurb-line">Action roguelike. Single player, plus 2-player couch and online co-op.</p>
+						<p class="blurb-platforms">PC, Switch 1 and 2, PS5, Xbox</p>
+					</div>
 					<div class="clip-frame">
 						{isVideoClip ? (
 							<>
@@ -235,7 +266,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 						<div id="form-error" class="error-box" role="alert" aria-live="assertive" hidden></div>
 
 						<button id="submit-btn" type="submit" class="submit-btn">Sign up</button>
-						<p class="privacy-note">We only use your email to send you the beta.</p>
+						<p class="privacy-note">We'll use your email to send you the beta and tell you about major releases.</p>
 					</form>
 
 					<div
@@ -243,6 +274,9 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 						class="thanks"
 						role="status"
 						aria-live="polite"
+						aria-atomic="true"
+						aria-labelledby="thanks-heading"
+						aria-describedby="thanks-text"
 						tabindex="-1"
 						hidden
 					>
@@ -257,230 +291,392 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 								/>
 							</svg>
 						</div>
-						<p class="thanks-text">We'll send you the beta when it's ready.</p>
+						<h2 id="thanks-heading" class="thanks-title">Thank you!</h2>
+						<p id="thanks-text" class="thanks-text">We'll send you the beta when it's ready.</p>
 					</div>
 				</section>
 			</div>
+
+			<section class="clips-grid" aria-label="More gameplay clips">
+				{GALLERY_CLIPS.map((clip) => (
+					<div class="clip-frame">
+						<video
+							data-src={`/press/clips/${clip.slug}-web.mp4`}
+							poster={`/press/clips/${clip.slug}.jpg`}
+							data-fallback={`/press/clips/${clip.slug}.webp`}
+							class="clip-media"
+							width="960"
+							height="540"
+							loop
+							muted
+							playsinline
+							preload="none"
+							aria-label={clip.alt}
+						/>
+						<button
+							type="button"
+							class="clip-play-btn"
+							aria-label="Play gameplay clip"
+							hidden
+						>
+							<svg
+								viewBox="0 0 24 24"
+								fill="currentColor"
+								aria-hidden="true"
+								class="clip-play-icon"
+							>
+								<path d="M8.5 5.5v13l11-6.5-11-6.5z" />
+							</svg>
+						</button>
+					</div>
+				))}
+			</section>
 		</main>
 
 		<script is:inline>
 			(() => {
-				const heroClip = document.getElementById('hero-clip');
-				const clipPlayBtn = document.getElementById('clip-play-btn');
-				if (heroClip instanceof HTMLVideoElement) {
-					const clipFrame = heroClip.closest('.clip-frame');
-					const fallbackSrc = heroClip.dataset.fallback || '';
+				const clipFrames = Array.from(document.querySelectorAll('.clip-frame'));
+				if (clipFrames.length > 0) {
 					const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 					const MOTION_CHECK_MS = 1200;
 					const LOADING_GRACE_MS = 2600;
 					const MIN_TIME_ADVANCE_S = 0.05;
+					const PRELOAD_MARGIN_PX = 120;
+					const controllers = [];
 
-					let userStarted = false;
-					let fallbackActive = false;
-					let fallbackImg = null;
-					let checkTimer = null;
-					let graceTimer = null;
-					let checkStartTime = 0;
-					let needsInitialCheck = false;
+					const initClip = (clipFrame) => {
+						const video = clipFrame.querySelector('video');
+						if (!(video instanceof HTMLVideoElement)) return null;
+						const playBtn = clipFrame.querySelector('.clip-play-btn');
+						const lazySrc = video.dataset.src || '';
+						const fallbackSrc = video.dataset.fallback || '';
 
-					const wantsMotion = () => !reducedMotion.matches || userStarted;
+						let srcAttached = Boolean(video.getAttribute('src'));
+						let sourceFailed = false;
+						let nearView = false;
+						let inView = false;
+						let userStarted = false;
+						let fallbackActive = false;
+						let fallbackImg = null;
+						let checkTimer = null;
+						let graceTimer = null;
+						let checkStartTime = 0;
+						let needsInitialCheck = false;
+						let playToken = 0;
 
-					const clearWatchdogs = () => {
-						if (checkTimer !== null) {
-							window.clearTimeout(checkTimer);
-							checkTimer = null;
-						}
-						if (graceTimer !== null) {
-							window.clearTimeout(graceTimer);
-							graceTimer = null;
-						}
-					};
+						const wantsMotion = () => !reducedMotion.matches || userStarted;
 
-					const swapToFallback = () => {
-						if (fallbackActive || !fallbackSrc || !clipFrame || !wantsMotion()) return;
-						fallbackActive = true;
-						needsInitialCheck = false;
-						clearWatchdogs();
-						if (clipPlayBtn) clipPlayBtn.hidden = true;
-
-						const img = document.createElement('img');
-						img.className = 'clip-media clip-fallback';
-						img.alt = heroClip.getAttribute('aria-label') || '';
-						img.width = 640;
-						img.height = 360;
-						img.decoding = 'async';
-						const finalizeFallback = () => {
-							if (!fallbackActive || fallbackImg !== img) return;
-							heroClip.pause();
-							heroClip.hidden = true;
+						const clearWatchdogs = () => {
+							if (checkTimer !== null) {
+								window.clearTimeout(checkTimer);
+								checkTimer = null;
+							}
+							if (graceTimer !== null) {
+								window.clearTimeout(graceTimer);
+								graceTimer = null;
+							}
 						};
-						img.addEventListener('load', finalizeFallback, { once: true });
-						img.addEventListener(
-							'error',
-							() => {
-								if (fallbackImg === img) {
-									img.remove();
-									fallbackImg = null;
-									fallbackActive = false;
-									heroClip.hidden = false;
+
+						const swapToFallback = () => {
+							if (fallbackActive || !fallbackSrc || !wantsMotion() || !inView) return;
+							fallbackActive = true;
+							needsInitialCheck = false;
+							clearWatchdogs();
+							if (playBtn) playBtn.hidden = true;
+
+							const img = document.createElement('img');
+							img.className = 'clip-media clip-fallback';
+							img.alt = video.getAttribute('aria-label') || '';
+							img.width = 640;
+							img.height = 360;
+							img.decoding = 'async';
+							const finalizeFallback = () => {
+								if (!fallbackActive || fallbackImg !== img) return;
+								video.pause();
+								video.hidden = true;
+							};
+							img.addEventListener('load', finalizeFallback, { once: true });
+							img.addEventListener(
+								'error',
+								() => {
+									if (fallbackImg === img) {
+										img.remove();
+										fallbackImg = null;
+										fallbackActive = false;
+										video.hidden = false;
+									}
+								},
+								{ once: true }
+							);
+							img.src = fallbackSrc;
+							fallbackImg = img;
+							clipFrame.appendChild(img);
+							if (img.complete && img.naturalWidth > 0) {
+								finalizeFallback();
+							}
+						};
+
+						const removeFallback = () => {
+							fallbackActive = false;
+							if (fallbackImg) {
+								fallbackImg.remove();
+								fallbackImg = null;
+							}
+							video.hidden = false;
+						};
+
+						const hasVideoMoved = () =>
+							!video.paused &&
+							video.readyState >= 2 &&
+							Math.abs(video.currentTime - checkStartTime) > MIN_TIME_ADVANCE_S;
+
+						const startWatchdog = () => {
+							clearWatchdogs();
+							if (fallbackActive || document.hidden || !wantsMotion() || !inView) return;
+							needsInitialCheck = false;
+							checkStartTime = video.currentTime;
+
+							checkTimer = window.setTimeout(() => {
+								checkTimer = null;
+								if (fallbackActive || document.hidden || !wantsMotion() || !inView) return;
+								if (hasVideoMoved()) return;
+								if (
+									video.error ||
+									sourceFailed ||
+									video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE ||
+									video.paused ||
+									video.readyState >= 2
+								) {
+									swapToFallback();
+									return;
 								}
-							},
-							{ once: true }
-						);
-						img.src = fallbackSrc;
-						fallbackImg = img;
-						clipFrame.appendChild(img);
-						if (img.complete && img.naturalWidth > 0) {
-							finalizeFallback();
-						}
-					};
+								graceTimer = window.setTimeout(() => {
+									graceTimer = null;
+									if (fallbackActive || document.hidden || !wantsMotion() || !inView) return;
+									if (!hasVideoMoved()) {
+										swapToFallback();
+									}
+								}, LOADING_GRACE_MS - MOTION_CHECK_MS);
+							}, MOTION_CHECK_MS);
+						};
 
-					const removeFallback = () => {
-						fallbackActive = false;
-						if (fallbackImg) {
-							fallbackImg.remove();
-							fallbackImg = null;
-						}
-						heroClip.hidden = false;
-					};
+						const ensureSource = () => {
+							if (srcAttached || !lazySrc) return;
+							srcAttached = true;
+							sourceFailed = false;
+							video.preload = 'auto';
+							video.src = lazySrc;
+						};
 
-					const hasVideoMoved = () =>
-						!heroClip.paused &&
-						heroClip.readyState >= 2 &&
-						Math.abs(heroClip.currentTime - checkStartTime) > MIN_TIME_ADVANCE_S;
+						const showStillForReducedMotion = () => {
+							playToken += 1;
+							clearWatchdogs();
+							needsInitialCheck = false;
+							removeFallback();
+							video.pause();
+							video.removeAttribute('autoplay');
+							if (srcAttached) {
+								video.preload = 'none';
+								video.load();
+							}
+							if (playBtn) playBtn.hidden = false;
+						};
 
-					const startWatchdog = () => {
-						clearWatchdogs();
-						if (fallbackActive || document.hidden || !wantsMotion()) return;
-						needsInitialCheck = false;
-						checkStartTime = heroClip.currentTime;
+						const pauseOutOfView = () => {
+							playToken += 1;
+							clearWatchdogs();
+							needsInitialCheck = false;
+							if (srcAttached && !fallbackActive) {
+								video.pause();
+							}
+						};
 
-						checkTimer = window.setTimeout(() => {
-							checkTimer = null;
-							if (fallbackActive || document.hidden || !wantsMotion()) return;
-							if (hasVideoMoved()) return;
-							if (heroClip.error || heroClip.networkState === 3 || heroClip.paused || heroClip.readyState >= 2) {
+						const attemptPlay = () => {
+							if (fallbackActive || !wantsMotion() || !inView) return;
+							video.muted = true;
+							video.defaultMuted = true;
+							video.playsInline = true;
+							video.loop = true;
+							video.playbackRate = 1;
+							if (playBtn) playBtn.hidden = true;
+							if (document.hidden) {
+								needsInitialCheck = true;
+								return;
+							}
+							ensureSource();
+							video.preload = 'auto';
+							if (video.error || sourceFailed) {
 								swapToFallback();
 								return;
 							}
-							graceTimer = window.setTimeout(() => {
-								graceTimer = null;
-								if (fallbackActive || document.hidden || !wantsMotion()) return;
-								if (!hasVideoMoved()) {
+							const token = ++playToken;
+							startWatchdog();
+							try {
+								const playPromise = video.play();
+								if (playPromise && typeof playPromise.then === 'function') {
+									playPromise.catch((err) => {
+										if (token !== playToken || !wantsMotion() || document.hidden || !inView) return;
+										if (err && err.name === 'AbortError' && !video.paused) return;
+										swapToFallback();
+									});
+								}
+							} catch {
+								if (token === playToken && wantsMotion() && !document.hidden && inView) {
 									swapToFallback();
 								}
-							}, LOADING_GRACE_MS - MOTION_CHECK_MS);
-						}, MOTION_CHECK_MS);
-					};
-
-					const showStillForReducedMotion = () => {
-						clearWatchdogs();
-						needsInitialCheck = false;
-						removeFallback();
-						heroClip.pause();
-						heroClip.removeAttribute('autoplay');
-						heroClip.preload = 'none';
-						heroClip.load();
-						if (clipPlayBtn) clipPlayBtn.hidden = false;
-					};
-
-					const attemptPlay = () => {
-						if (fallbackActive || !wantsMotion()) return;
-						heroClip.muted = true;
-						heroClip.defaultMuted = true;
-						heroClip.playsInline = true;
-						heroClip.loop = true;
-						heroClip.playbackRate = 1;
-						heroClip.preload = 'auto';
-						if (clipPlayBtn) clipPlayBtn.hidden = true;
-						if (document.hidden) {
-							needsInitialCheck = true;
-							return;
-						}
-						if (heroClip.error) {
-							swapToFallback();
-							return;
-						}
-						startWatchdog();
-						try {
-							const playPromise = heroClip.play();
-							if (playPromise && typeof playPromise.then === 'function') {
-								playPromise.catch((err) => {
-									if (!wantsMotion() || document.hidden) return;
-									if (err && err.name === 'AbortError' && !heroClip.paused) return;
-									swapToFallback();
-								});
 							}
-						} catch {
-							if (wantsMotion() && !document.hidden) {
+						};
+
+						const syncClipMotion = () => {
+							if (!wantsMotion()) {
+								showStillForReducedMotion();
+								return;
+							}
+							if (playBtn) playBtn.hidden = true;
+							if (nearView) {
+								ensureSource();
+							}
+							if (inView) {
+								video.setAttribute('autoplay', '');
+								attemptPlay();
+							} else {
+								pauseOutOfView();
+							}
+						};
+
+						video.addEventListener('timeupdate', () => {
+							if (checkTimer !== null || graceTimer !== null) {
+								if (hasVideoMoved()) {
+									clearWatchdogs();
+								}
+							}
+						});
+
+						video.addEventListener('play', () => {
+							if (!wantsMotion()) {
+								showStillForReducedMotion();
+							} else if (!inView) {
+								pauseOutOfView();
+							}
+						});
+
+						video.addEventListener('error', () => {
+							sourceFailed = true;
+							if (wantsMotion() && !document.hidden && inView) {
 								swapToFallback();
 							}
-						}
-					};
-
-					const syncClipMotion = () => {
-						if (wantsMotion()) {
-							heroClip.setAttribute('autoplay', '');
-							attemptPlay();
-						} else {
-							showStillForReducedMotion();
-						}
-					};
-
-					heroClip.addEventListener('timeupdate', () => {
-						if (checkTimer !== null || graceTimer !== null) {
-							if (hasVideoMoved()) {
-								clearWatchdogs();
-							}
-						}
-					});
-
-					heroClip.addEventListener('play', () => {
-						if (!wantsMotion()) {
-							showStillForReducedMotion();
-						}
-					});
-
-					heroClip.addEventListener('error', () => {
-						if (wantsMotion() && !document.hidden) {
-							swapToFallback();
-						}
-					});
-
-					if (clipPlayBtn) {
-						clipPlayBtn.addEventListener('click', () => {
-							userStarted = true;
-							attemptPlay();
 						});
-					}
 
-					const resumeIfPaused = () => {
-						if (document.hidden || fallbackActive || !wantsMotion()) return;
-						if (heroClip.paused || needsInitialCheck) {
-							attemptPlay();
+						if (playBtn) {
+							playBtn.addEventListener('click', () => {
+								userStarted = true;
+								nearView = true;
+								inView = true;
+								attemptPlay();
+							});
 						}
-					};
 
-					document.addEventListener('visibilitychange', () => {
-						if (document.hidden) {
-							clearWatchdogs();
-						} else {
-							resumeIfPaused();
-						}
-					});
-					window.addEventListener('pageshow', resumeIfPaused);
-					window.addEventListener('focus', resumeIfPaused);
+						const setNearView = (isNear) => {
+							if (nearView === isNear) return;
+							nearView = isNear;
+							if (nearView && wantsMotion()) {
+								ensureSource();
+							}
+						};
 
-					if (typeof reducedMotion.addEventListener === 'function') {
-						reducedMotion.addEventListener('change', () => {
+						const setInView = (visible) => {
+							if (inView === visible) return;
+							inView = visible;
+							if (inView) nearView = true;
+							syncClipMotion();
+						};
+
+						const onVisibilityOrFocus = () => {
+							if (document.hidden) {
+								clearWatchdogs();
+							} else if (
+								inView &&
+								!fallbackActive &&
+								wantsMotion() &&
+								(video.paused || needsInitialCheck)
+							) {
+								attemptPlay();
+							}
+						};
+
+						const onReducedMotionChange = () => {
 							if (reducedMotion.matches) {
 								userStarted = false;
 							}
 							syncClipMotion();
-						});
+						};
+
+						const rect = clipFrame.getBoundingClientRect();
+						const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+						nearView = rect.bottom >= -PRELOAD_MARGIN_PX && rect.top <= vh + PRELOAD_MARGIN_PX;
+						inView = rect.bottom > 0 && rect.top < vh;
+						syncClipMotion();
+
+						return {
+							clipFrame,
+							setNearView,
+							setInView,
+							onVisibilityOrFocus,
+							onReducedMotionChange,
+						};
+					};
+
+					for (const frame of clipFrames) {
+						const ctrl = initClip(frame);
+						if (ctrl) controllers.push(ctrl);
 					}
 
-					syncClipMotion();
+					if ('IntersectionObserver' in window) {
+						const byFrame = new Map(controllers.map((ctrl) => [ctrl.clipFrame, ctrl]));
+						const loadObserver = new IntersectionObserver(
+							(entries) => {
+								for (const entry of entries) {
+									const ctrl = byFrame.get(entry.target);
+									if (ctrl) ctrl.setNearView(entry.isIntersecting);
+								}
+							},
+							{ rootMargin: `${PRELOAD_MARGIN_PX}px 0px`, threshold: 0.01 }
+						);
+						const viewObserver = new IntersectionObserver(
+							(entries) => {
+								for (const entry of entries) {
+									const ctrl = byFrame.get(entry.target);
+									if (ctrl) ctrl.setInView(entry.isIntersecting);
+								}
+							},
+							{ threshold: 0.01 }
+						);
+						for (const ctrl of controllers) {
+							loadObserver.observe(ctrl.clipFrame);
+							viewObserver.observe(ctrl.clipFrame);
+						}
+					} else {
+						for (const ctrl of controllers) {
+							ctrl.setNearView(true);
+							ctrl.setInView(true);
+						}
+					}
+
+					document.addEventListener('visibilitychange', () => {
+						for (const ctrl of controllers) ctrl.onVisibilityOrFocus();
+					});
+					window.addEventListener('pageshow', () => {
+						for (const ctrl of controllers) ctrl.onVisibilityOrFocus();
+					});
+					window.addEventListener('focus', () => {
+						for (const ctrl of controllers) ctrl.onVisibilityOrFocus();
+					});
+
+					if (typeof reducedMotion.addEventListener === 'function') {
+						reducedMotion.addEventListener('change', () => {
+							for (const ctrl of controllers) ctrl.onReducedMotionChange();
+						});
+					}
 				}
 
 				const MAX_GAMES = 10;
@@ -1108,8 +1304,10 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 	.page {
 		min-height: 100svh;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start;
+		gap: 1.75rem;
 		padding: 1.25rem 1rem 2.75rem;
 	}
 
@@ -1120,6 +1318,14 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 1.5rem;
 		align-items: start;
+	}
+
+	.clips-grid {
+		width: 100%;
+		max-width: 500px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.15rem;
 	}
 
 	.intro {
@@ -1159,6 +1365,32 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		bottom: 0;
 		height: 3px;
 		background: linear-gradient(to right, var(--fill) 0 22%, var(--slot-outline) 22% 100%);
+	}
+
+	.blurb {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		margin-top: -0.25rem;
+	}
+
+	.blurb-line {
+		font-family: var(--font-body);
+		font-size: 0.94rem;
+		font-weight: 600;
+		line-height: 1.32;
+		color: #edf1f7;
+		text-wrap: balance;
+	}
+
+	.blurb-platforms {
+		font-family: var(--font-body);
+		font-size: 0.84rem;
+		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: 0.03em;
+		color: var(--label-muted);
 	}
 
 	.clip-frame {
@@ -1777,7 +2009,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 		align-items: center;
 		justify-content: center;
 		text-align: center;
-		gap: 1.15rem;
+		gap: 0.9rem;
 		padding: 2.25rem 0.75rem;
 		outline: none;
 	}
@@ -1790,6 +2022,7 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 	.thanks-badge {
 		width: 58px;
 		height: 58px;
+		margin-bottom: 0.25rem;
 		border-radius: 0;
 		background: var(--fill);
 		border: 4px solid var(--ink);
@@ -1806,6 +2039,17 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 	.thanks-icon {
 		width: 28px;
 		height: 28px;
+	}
+
+	.thanks-title {
+		font-family: var(--font-heavy);
+		font-size: clamp(1.85rem, 6.5vw, 2.35rem);
+		font-weight: 900;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		line-height: 1.05;
+		color: var(--fill);
+		text-shadow: 0 3px 0 var(--ink);
 	}
 
 	.thanks-text {
@@ -1838,7 +2082,8 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 
 	@media (min-width: 860px) {
 		.page {
-			padding: 2.5rem 2rem;
+			padding: 2.5rem 2rem 3.5rem;
+			gap: 2.5rem;
 		}
 
 		.layout {
@@ -1848,10 +2093,24 @@ const PREVIEW_IMAGE = `${SITE_ORIGIN}/beta/preview.png`;
 			align-items: center;
 		}
 
+		.clips-grid {
+			max-width: 980px;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1.5rem;
+		}
+
 		.intro {
 			align-items: flex-start;
 			text-align: left;
 			gap: 1.1rem;
+		}
+
+		.blurb {
+			margin-top: -0.35rem;
+		}
+
+		.blurb-line {
+			text-wrap: unset;
 		}
 
 		.logo {
